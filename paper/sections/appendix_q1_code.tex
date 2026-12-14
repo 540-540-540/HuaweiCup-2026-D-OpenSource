@@ -1,0 +1,26 @@
+\appendixpart{问题一：核心程序}
+问题一程序文件及主要用途见表~\ref{tab:app_q1_code_files}，随后列出与正文模型直接对应的主要源程序。
+
+\begin{table}[H]
+\centering
+\caption{问题一程序文件及内容}\label{tab:app_q1_code_files}
+\begin{tabular}{ll}
+\toprule
+文件 & 内容\\
+\midrule
+\texttt{common.py} & 原始数据读取、WGS84 距离、DEM 航段几何、时间与能耗计算\\
+\texttt{q1\_solver.py} & 最大安全载荷、可行装载模式、动态规划与 Pareto 筛选\\
+\texttt{run\_q1.py} & 问题一完整求解、六档返航余量重算与结果导出\\
+\texttt{audit.py} & 独立读取原始数据，对几何、能耗、时间及货箱唯一性进行复核\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\appendixprogram{程序 B.1：等效航程与架次时间/能耗计算}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=331,lastline=360]{../code/Q1/code/common.py}
+
+\appendixprogram{程序 B.2：安全载荷与可行装载模式生成}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=60,lastline=126]{../code/Q1/code/q1_solver.py}
+
+\appendixprogram{程序 B.3：字典序动态规划、Pareto 筛选与方案还原}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=167,lastline=276]{../code/Q1/code/q1_solver.py}

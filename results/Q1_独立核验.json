@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "errors": [],
+  "n_sorties": 18,
+  "n_boxes": 80,
+  "n_unique_boxes": 80,
+  "type_counts": {
+    "C": 9,
+    "B": 9
+  },
+  "energy_kwh": 59.13042326585697,
+  "work_s": 32776.015748567464,
+  "min_energy_margin_kwh": 0.24712840419880688,
+  "max_energy_residual_kwh": 8.881784197001252e-16,
+  "max_work_residual_s": 0.0,
+  "geometries_recomputed": 15
+}

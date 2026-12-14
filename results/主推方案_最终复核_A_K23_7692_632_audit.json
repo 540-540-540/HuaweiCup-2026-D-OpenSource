@@ -1,0 +1,32 @@
+{
+  "pass_sampled": true,
+  "continuous_time_certification": "see separate _continuous_cert.json file",
+  "issues": [],
+  "transport": {
+    "n_boxes": 80,
+    "n_transport_sorties": 23,
+    "n_hard_violations": 0,
+    "min_hard_slack_s": 182.00579106602163,
+    "L_soft_weighted_tardiness": 0.0,
+    "n_soft_late_boxes": 0,
+    "soft_late_examples": [],
+    "transport_makespan_s": 7692.631786078013,
+    "transport_energy_kwh": 69.99733970548915,
+    "min_transport_soc_pct": 23.089105052485547
+  },
+  "relay": {
+    "n_sorties": 4,
+    "energy_kwh": 3.8885654776283944,
+    "min_soc_pct": 33.63991192466609
+  },
+  "communication": {
+    "sample_dt_s": 1.0,
+    "n_trajectory_points": 35175,
+    "n_direct_failure_points": 13683,
+    "n_uncovered_failure_points": 0,
+    "uncovered_examples": [],
+    "max_trajectory_discrepancy_s": 1.8189894035458565e-12
+  },
+  "joint_makespan_s": 7692.631786078013,
+  "total_energy_kwh": 73.88590518311754
+}

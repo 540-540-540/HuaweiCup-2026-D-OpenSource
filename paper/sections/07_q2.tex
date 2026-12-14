@@ -1,0 +1,490 @@
+\section{问题二：异构无人机多点多架次运输调度}\label{sec:q2}
+\FloatBarrier
+\subsection{多点多架次运输调度模型}\label{sec:q2_model}
+多点运输同时决定货箱分组、服务区访问顺序与资源使用时刻。设启用架次集合为$\mathcal R=\{1,\ldots,K\}$。架次$r$依次停靠$m_r$个服务区，第$j$个访问节点记为$v_{rj}$，路线写为$P_r=(v_{r0},v_{r1},\ldots,v_{rm_r},v_{r,m_r+1})$，首尾均为O01。第$j$站交付货箱集合为$\mathcal B_{rj}$，箱数为$n_{rj}=|\mathcal B_{rj}|$，站内交接顺序为$\pi_{rj}=(b_{rj1},\ldots,b_{rjn_{rj}})$，$b_{rjk}$为第$k$箱的编号。记$w_b,v_b$为货箱$b$的质量和体积，令$\mathcal B_r=\bigcup_j\mathcal B_{rj}$，则起飞载荷和装载体积为$q_{r0}=\sum_{b\in\mathcal B_r}w_b$、$V_r^{\rm load}=\sum_{b\in\mathcal B_r}v_b$。机型、实体无人机、电池及准备开始时刻分别记为$g_r,u_r,\beta_r,s_r$，上述决策合记为$X_2$。
+
+路线与箱序确定后，架次能耗$E_r$、作业时长$\Delta_r$及每箱相对开始的交付偏移$\delta_{br}$由飞行、装载与交接规则计算，展开式见第~\ref{sec:q2_timing}节。记$C_b$为货箱$b$的实际送达时刻，$R_r$为架次返航时刻，$F_r$为所用电池重新充满时刻，$p_b$为货箱应急优先系数。医疗货箱与首批保障货箱构成硬时限集合$\mathcal B_H$，适用多个截止时间时取最早者$D_b^{\rm H}$；其余货箱构成$\mathcal B_S$，按期望时刻$D_b$评价迟到。四项目标为
+\begin{equation}
+\begin{aligned}
+&L=\sum_{b\in\mathcal B_S}p_b[C_b-D_b]^+,\quad
+M=\max_{r\in\mathcal R}R_r,\\
+&E=\sum_{r\in\mathcal R}E_r,\quad  K=|\mathcal R|.
+\end{aligned}
+\label{eq:q2_objectives}
+\end{equation}
+其中$[x]^+=\max(0,x)$。运输调度模型写为
+\begin{equation}
+\begin{aligned}
+&\min_{X_2}\quad \boldsymbol Z_2=(L,M,E,K)\\[3pt]
+&\mathrm{s.t.}\quad \left\{\begin{aligned}
+&\mathop{\biguplus}_{r\in\mathcal R}\mathop{\biguplus}_{j=1}^{m_r}\mathcal B_{rj}=\mathcal B,\\
+&\varnothing\ne\mathcal B_{rj}\subseteq\mathcal B_{v_{rj}},\quad
+\pi_{rj}\in\operatorname{Perm}(\mathcal B_{rj}),\\
+&v_{r0}=v_{r,m_r+1}=O01,\quad v_{rj}\in\mathcal S,\\
+&v_{rj}\ne v_{rk}\quad(j\ne k),\\
+&q_{r0}\le Q_{g_r},\quad V_r^{\rm load}\le V_{g_r},\\
+&E_r\le(1-\rho)E_{g_r}^{\rm use},\\
+&C_b=s_r+\delta_{br},\quad b\in\mathcal B_r,\\
+&C_b\le D_b^{\rm H},\quad b\in\mathcal B_H,\\
+&R_r=s_r+\Delta_r,\\
+&F_r=R_r+\tau_{g_r}\!\left(1-E_r/E_{g_r}^{\rm use}\right),\\
+&u_r=u_{r'}\Rightarrow R_r\le s_{r'}\ \text{或}\ R_{r'}\le s_r,\\
+&\beta_r=\beta_{r'}\Rightarrow F_r\le s_{r'}\ \text{或}\ F_{r'}\le s_r,\\
+&g_r\in\mathcal G,\quad u_r\in\mathcal U_{g_r},\quad \beta_r\in\mathcal B_{g_r}^{\rm bat},\\
+&s_r\ge0,\quad m_r\in\{1,\ldots,15\},\quad K\in\{1,\ldots,80\}.
+\end{aligned}\right.
+\end{aligned}
+\label{eq:q2_master}
+\end{equation}
+式中$\mathcal U_g$、$\mathcal B_g^{\rm bat}$分别为$g$型实体运输机与共享电池集合；$\mathcal S$为15个服务区，$\operatorname{Perm}$表示货箱的一次排列。各约束作用于相应架次、停靠点及不同架次对$r\ne r'$。集合分割保证货箱唯一交付，容量与能量限制作用于完整架次；两条时序析取分别约束机体和电池的占用。电池库存包含初始使用与备用电池，全部从满电状态开始。目标中的$L$为加权迟到秒数，$M$为最晚返航时刻，$E$为以kWh计的总运输能耗，$K$为运输架次数。
+
+\FloatBarrier
+\subsection{模型推导与求解}\label{sec:q2_solver}
+图~\ref{fig:q2_flow_placeholder}给出求解流程；图中$F_\lambda=M+\lambda E$为时间与能耗的加权评分，$\lambda$为权衡系数（s/kWh）。外层调整货箱分组、访问顺序与机型，计算各架次的能耗、时长和逐箱交付偏移；内层安排无人机、电池及准备开始时刻。各搜索方向达到迭代上限后，按配送及时性、完成时间、能耗和架次数比较所得候选。
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=\modeltablewidth]{07_q2_review/01_问题二求解流程_定稿.pdf}
+\caption{问题二的运输结构搜索与资源排程流程}\label{fig:q2_flow_placeholder}
+
+\end{figure}
+
+\subsubsection{多点运输的载荷、能耗与交付时刻}\label{sec:q2_timing}
+无人机起飞时携带本架次全部货物，记第$j$站完成交付后的剩余载荷为$q_{rj}$。扣除该站货箱质量后，剩余载荷同时具有递推式和剩余需求求和式：
+\begin{equation}
+\begin{gathered}
+q_{r0}=\sum_{b\in\mathcal B_r}w_b,\\
+q_{rj}=q_{r,j-1}-\sum_{b\in\mathcal B_{rj}}w_b
+=\sum_{\ell=j+1}^{m_r}\sum_{b\in\mathcal B_{r\ell}}w_b,
+\qquad j=1,\ldots,m_r.
+\end{gathered}
+\label{eq:q2_load}
+\end{equation}
+由货箱分割关系可得$0\le q_{rj}\le q_{r0}$，最终$q_{rm_r}=0$，因此起飞时的载重与体积上限足以约束之后各段的装载。按每段实际剩余载荷计算
+\begin{equation}
+E_r=\sum_{j=0}^{m_r}E_{g_r,v_{rj}v_{r,j+1}}(q_{rj}),\qquad
+\mathrm{SOC}_r^{\rm back}=1-\frac{E_r}{E_{g_r}^{\rm use}}.
+\label{eq:q2_energy}
+\end{equation}
+货箱在送达前计入各航段的载荷，交付后从剩余载荷中扣除，因此各航段按不同载荷计算巡航与爬升能耗。
+
+记$n_r=\sum_jn_{rj}$，沿用第四章准备装载时长$t_r^{\rm pre}=t_{g_r}^{\rm prep}+n_rt_{g_r}^{\rm load}$，第$j$站交接时长$t_{rj}^{\rm hand}=t_{g_r}^{\rm hand,0}+n_{rj}t_{g_r}^{\rm hand,1}$。记$t_r^{\rm dep}$为实际起飞时刻，$t_{rj}^{\rm arr},t_{rj}^{\rm leave}$为第$j$站到达和离开时刻。从$s_r$开始，逐站时序满足
+\begin{equation}
+\begin{aligned}
+t_r^{\rm dep}&=s_r+t_r^{\rm pre},\qquad t_{r0}^{\rm leave}=t_r^{\rm dep},\\
+t_{rj}^{\rm arr}&=t_{r,j-1}^{\rm leave}+t_{g_r,v_{r,j-1}v_{rj}},\\
+C_{b_{rjk}}&=t_{rj}^{\rm arr}+t_{g_r}^{\rm hand,0}+k\,t_{g_r}^{\rm hand,1},\\
+t_{rj}^{\rm leave}&=t_{rj}^{\rm arr}+t_{rj}^{\rm hand},\\
+R_r&=t_{rm_r}^{\rm leave}+t_{g_r,v_{rm_r}O01}.
+\end{aligned}
+\label{eq:q2_delivery_time}
+\end{equation}
+其中$j=1,\ldots,m_r$、$k=1,\ldots,n_{rj}$。将到达时刻逐层展开，可直接得到模型所需的时间偏移和完整作业时长：
+\begin{equation}
+\begin{aligned}
+&\delta_{b_{rjk},r}
+=t_r^{\rm pre}+\sum_{\ell=0}^{j-1}t_{g_r,v_{r\ell}v_{r,\ell+1}}
++\sum_{\ell=1}^{j-1}t_{r\ell}^{\rm hand}
++t_{g_r}^{\rm hand,0}+k\,t_{g_r}^{\rm hand,1},\\
+&\Delta_r
+=t_r^{\rm pre}+\sum_{\ell=0}^{m_r}t_{g_r,v_{r\ell}v_{r,\ell+1}}
++\sum_{\ell=1}^{m_r}t_{r\ell}^{\rm hand},\\
+&C_b=s_r+\delta_{br},\qquad
+R_r=s_r+\Delta_r,\qquad F_r=R_r+\tau_{g_r}(\mathrm{SOC}_r^{\rm back}).
+\end{aligned}
+\label{eq:q2_offsets}
+\end{equation}
+路线、机型与箱序确定后，$E_r$、$\Delta_r$和$\delta_{br}$均为常数。调整开始时刻时，交付及返航时刻随之平移；改变货箱、路线或机型时，则重新计算相应架次的能耗与时间。
+
+\subsubsection{配送时限与架次开始时刻}
+由$C_b=s_r+\delta_{br}$，架次$r$的所有硬时限可以合并为一个最晚开始时刻：
+\begin{equation}
+H_r^{\rm H}=\min_{b\in\mathcal B_r\cap\mathcal B_H}
+(D_b^{\rm H}-\delta_{br}),\qquad s_r\le H_r^{\rm H}.
+\label{eq:q2_latest_start}
+\end{equation}
+没有硬时限货箱时，取$H_r^{\rm H}=+\infty$。若$H_r^{\rm H}<0$，该架次从0时刻开始仍会违约，因此不可行；否则，资源排程须满足$s_r\le H_r^{\rm H}$。
+
+令软期望货箱的相对时间裕量为$a_{br}=D_b-\delta_{br}$，则一架次的软迟到为
+\begin{equation}
+L_r(s_r)=\sum_{b\in\mathcal B_r\cap\mathcal B_S}p_b[s_r-a_{br}]^+,
+\qquad L=\sum_rL_r(s_r).
+\label{eq:q2_tardiness}
+\end{equation}
+每一项都是非减的分段线性凸函数，故$L_r$具有相同性质。在非折点处，$L_r'(s)=\sum_{b:a_{br}<s}p_b$：已迟到货箱越多、优先系数越高，继续等待的代价越大。这说明同等资源条件下，推迟开始不会改善配送及时性，也解释了紧迫架次优先进入排程的作用。
+
+初始次序同时参考硬截止和软期望。定义货箱$b$的统一时间要求$D_b^*$，并以$H_r$表示架次$r$相对于其中最紧货箱时间要求的可等待余量：
+\begin{equation}
+\begin{aligned}
+&D_b^*=\begin{cases}D_b^{\rm H},&b\in\mathcal B_H,\\D_b,&b\in\mathcal B_S,\end{cases}\\
+&H_r=\min_{b\in\mathcal B_r}(D_b^*-\delta_{br}).
+\end{aligned}
+\label{eq:q2_urgency}
+\end{equation}
+$H_r$越小，架次中最紧货箱留给资源等待的时间越少。将已有可行方案的原架次次序与按$H_r$升序排列的次序作为两种初始安排，分别调整并比较。
+
+\subsubsection{无人机、电池配置与架次接续}
+记同型无人机和电池的下一可用时刻为$A_u$、$A_\beta$，初始均为0。对当前待排架次，给定资源状态下最早可开始时间满足
+\begin{equation}
+\begin{aligned}
+&\min_{u\in\mathcal U_{g_r},\,\beta\in\mathcal B_{g_r}^{\rm bat}}\max(A_u,A_\beta)
+=\max\left(\min_u A_u,\min_\beta A_\beta\right),\\
+&u_r\in\arg\min_u A_u,\qquad \beta_r\in\arg\min_\beta A_\beta,\\
+&s_r=\max(A_{u_r},A_{\beta_r}),\\
+&A_{u_r}\leftarrow s_r+\Delta_r,\qquad
+A_{\beta_r}\leftarrow s_r+\Delta_r+\tau_{g_r}(\mathrm{SOC}_r^{\rm back}).
+\end{aligned}
+\label{eq:q2_resource_select}
+\end{equation}
+等式右侧是任意配对的共同下界，同时选择两类资源各自的最早可用者即可达到；并列时按资源编号选择。该规则解决了当前资源状态下的单次资源匹配。
+
+图~\ref{fig:q2_resource_timing}示意无人机先于电池可用的接续过程：$A_{u_r}\le A_{\beta_r}$时，准备开始时刻为$s_r=A_{\beta_r}$。图中各阶段长度仅表示先后关系。
+
+\begin{figure}[!htb]\centering
+\definecolor{q2taskblue}{HTML}{3D6EB4}
+\definecolor{q2chargeorange}{HTML}{F26121}
+\definecolor{q2waityellow}{HTML}{FFE9A7}
+\definecolor{q2availablegray}{HTML}{E1E6EC}
+\resizebox{\modeltablewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,every node/.style={font=\small}]
+\node[anchor=east] at (0,1.5) {无人机 $u_r$};
+\node[anchor=east] at (0,0) {电池 $\beta_r$};
+\filldraw[draw=black!60,fill=q2waityellow] (1,1.15) rectangle (4,1.85);
+\filldraw[draw=black!60,fill=q2taskblue] (4,1.15) rectangle (9,1.85);
+\filldraw[draw=black!60,fill=q2availablegray] (9,1.15) rectangle (14,1.85);
+\node at (2.5,1.5) {等待电池};
+\node[text=white] at (6.5,1.5) {任务占用};
+\node at (11.5,1.5) {可配用另一块满电电池};
+\filldraw[draw=black!60,fill=q2taskblue] (4,-.35) rectangle (9,.35);
+\filldraw[draw=black!60,fill=q2chargeorange] (9,-.35) rectangle (12,.35);
+\filldraw[draw=black!60,fill=q2availablegray] (12,-.35) rectangle (14,.35);
+\node[text=white] at (6.5,0) {任务占用};\node at (10.5,0) {充电};\node at (13,0) {可再使用};
+\draw[->] (.5,0)--(3.95,0);
+\draw[dashed,black!50] (4,-.75)--(4,2.25);
+\draw[dashed,black!50] (9,-.75)--(9,2.25);
+\draw[dashed,black!50] (12,-.75)--(12,.8);
+\node[above] at (1,1.92) {$A_{u_r}$};
+\draw[<->] (4,2.22)--node[above] {$\Delta_r$} (9,2.22);
+\node[above] at (10.5,.5) {$\tau_{g_r}(\mathrm{SOC}^{\rm back}_r)$};
+\draw[->] (.5,-.8)--(14.6,-.8) node[right] {时间};
+\node[below,align=center] at (4,-.85) {$s_r$\\开始准备};
+\node[below,align=center] at (9,-.85) {$R_r$\\返航，机体释放};
+\node[below,align=center] at (12,-.85) {$F_r$\\充满，电池释放};
+\node at (7.5,-2.05) {$s_r=\max(A_{u_r},A_{\beta_r}),\qquad R_r=s_r+\Delta_r$};
+\end{tikzpicture}}
+\caption{无人机与电池的任务占用及释放时刻}\label{fig:q2_resource_timing}
+
+\end{figure}
+
+无冲突性由归纳得到。初始资源全部空闲；每次安排均满足$s_r\ge A_{u_r},A_{\beta_r}$，而更新后的可用时刻分别为本次返航、充满时刻，因此后续架次不会进入已有占用区间。无人机可先于其原配电池完成周转，并通过更换同型满电电池继续执行任务。
+
+架次次序会改变后续资源状态，内层通过交换两个架次的位置，或将一个架次移至其他位置，搜索不同排列并重新计算资源安排。记排程比较向量为
+\begin{equation}
+\boldsymbol\Psi=(N_{\rm hard},\ T_{\rm hard},\ L,\ M),
+\label{eq:q2_inner_key}
+\end{equation}
+其中$N_{\rm hard},T_{\rm hard}$分别为硬时限违约数和总违约时长，四项按顺序比较。以小概率接受暂时较差的次序继续探索，同时保留最优记录。固定运输结构时$E$和$K$不随次序变化，因此内层集中改善时限和任务完成时间；外层再比较能耗与架次数。
+
+\subsubsection{货箱组批、访问顺序与机型联合调整}
+外层以带箱序的运输结构为搜索对象，采用路线邻域搜索思路\cite{wu2024}。六类操作分别改变箱组、任务数量、访问顺序或机型：移动把一个货箱转入另一架次，交换对调两架次各一箱；合并将两个架次的货箱与停靠序列组合，拆分将一个架次划为两个非空部分；停靠交换调整访问次序，更换机型会改变容量、航速及可用无人机和电池。货箱分组改变时，相应增加或取消服务区停靠，并重新计算受影响架次。
+
+货箱移动与交换保持全局箱号集合不变。记调整后的运输架次数为$K'$，合并和拆分分别满足
+\begin{equation}
+\begin{aligned}
+&\text{合并：}\quad \mathcal B_{r^*}=\mathcal B_{r_1}\cup\mathcal B_{r_2},
+\quad \quad K'=K-1,\\
+&\text{拆分：}\quad \mathcal B_{r_1}'\mathbin{\dot\cup}\mathcal B_{r_2}'=\mathcal B_r,
+\quad\mathcal B_{r_1}',\mathcal B_{r_2}'\ne\varnothing,
+\quad \quad K'=K+1.
+\end{aligned}
+\label{eq:q2_neighborhood_partition}
+\end{equation}
+所以各操作均保持整箱交付的覆盖关系。容量、能量和时间可行性则在重新计算运输与资源安排后判定，超载或能量不足的组合在单架次计算时被筛除。
+
+访问顺序的作用可以直接从能耗展开。若一个架次只访问$a,b$两区，分别交付质量$q_a,q_b$，则两个顺序的耗电为
+\begin{equation}
+\begin{aligned}
+&E_{a\to b}=E_{g,O01,a}(q_a+q_b)+E_{g,ab}(q_b)+E_{g,b,O01}(0),\\
+&E_{b\to a}=E_{g,O01,b}(q_a+q_b)+E_{g,ba}(q_a)+E_{g,a,O01}(0).
+\end{aligned}
+\label{eq:q2_order_energy}
+\end{equation}
+访问顺序改变各航段的剩余载荷与爬升起点，也改变货箱的交付时刻。因此，各访问顺序均按式~\eqref{eq:q2_order_energy}计算总能耗，并检查配送时限。
+
+合并可减少返航和再次准备，也可能增加载荷相关能耗和停靠次数，并推迟后续货箱的交付；拆分增加固定作业，但可利用多架无人机并行。更换机型同时改变运输能耗、飞行时间及参与调度的同型设备。因此邻域比较均通过完整内层排程计算$(L,M,E,K)$，据此判断邻域调整对完整方案的影响。
+
+调整货箱分组与停靠次序时，同时保留站内交接顺序。方案确定前，将相邻的同区停靠合为一次交接并重新计时，再检查各架次的服务区是否互异，以及无人机、电池安排是否满足模型~\eqref{eq:q2_master}。
+
+\subsubsection{四指标优化与权衡方法}
+以下以$X$表示完整运输调度方案。主搜索方向优先保证零迟到，并设置架次数上限$\overline K$。记其可接受集合为$\mathcal C_0$，其中硬时限满足、$L=0$、返航SOC不低于20\%。在此集合内以
+\begin{equation}
+\begin{aligned}
+&\min_X\quad F_\lambda(X)=M(X)+\lambda E(X)\\
+&\mathrm{s.t.}\quad X\in\mathcal C_0,\qquad K(X)\le\overline K
+\end{aligned}
+\label{eq:q2_scalar_score}
+\end{equation}
+搜索时间与能耗的不同取舍，$\lambda$为时间--能耗权衡系数，单位为s/kWh。节能方向进一步设置完成时间上限$\overline M$，并使用
+\begin{equation}
+\begin{aligned}
+&\min_X\quad G_\varepsilon(X)=E(X)+\varepsilon M(X)\\
+&\mathrm{s.t.}\quad X\in\mathcal C_0,\qquad K(X)\le\overline K,\qquad
+M(X)\le\overline M,
+\end{aligned}
+\label{eq:q2_energy_direction}
+\end{equation}
+其中$\varepsilon=10^{-4}$ kWh/s，未设置时间上限时取$\overline M=+\infty$。上述子问题用于生成候选，最后仍按原始四指标比较。具有软迟到的少架次对照保留其实际$L$，与零迟到方案并列展示减少架次数对及时性的影响。
+
+设当前方向评分为$F$，当前方案评分为$f_k$，新候选评分为$F(X')$。对满足该方向可行条件的候选，令$\Delta F=F(X')-f_k$；记总迭代轮数为$N$，第$k$轮温度为$\vartheta_k$，最高、最低温度分别为$\vartheta_{\max},\vartheta_{\min}$，接受概率记为$P_{\rm acc}$。按模拟退火准则\cite{wu2024}接受：
+\begin{equation}
+P_{\rm acc}=\begin{cases}
+1,&\Delta F\le0,\\
+\exp(-\Delta F/\vartheta_k),&\Delta F>0,
+\end{cases}\qquad
+\vartheta_k=\vartheta_{\min}+(\vartheta_{\max}-\vartheta_{\min})(1-k/N).
+\label{eq:q2_sa_accept}
+\end{equation}
+温度随迭代下降，前期以较高概率接受目标值增大的候选，后期逐渐降低这一概率。时间方向在六类邻域中随机选取；节能方向提高合并、换型的选择概率。搜索定期从已得最小评分方案重新出发，经过少量运输安排调整后继续比较。
+
+每个方向保留评分较低的方案，再对各方向所得方案作非支配比较。若一个方案在$M,E,K$上均不大于另一方案，且至少一项更小，则在同为$L=0$的条件下删除后者。采用方案来自$\lambda=0.5$的时效方向；两项节能备选分别在$\overline M=6700$ s、6900 s的时间预算内搜索。集中完成相邻同区的货物交接后，再调整架次接续，确定实体无人机与电池时间表。
+
+\subsubsection{求解过程、计算量与时间扰动分析}\label{sec:q2_steps}
+用$\mathcal T$表示货箱分组、路线、机型及站内交接顺序，$\sigma$表示架次排列。运输结构决定每架次的能耗和时长，架次排列决定资源接续；一轮方案比较分为表~\ref{tab:q2_calculation}中的四项计算。
+
+\begin{table}[!htb]
+\centering
+\caption{运输结构调整与资源排程的计算分工}\label{tab:q2_calculation}
+\begin{tabularx}{\modeltablewidth}{@{}>{\centering\arraybackslash}p{85pt}>{\centering\arraybackslash}X>{\centering\arraybackslash}p{125pt}@{}}
+\toprule
+\multicolumn{1}{c}{计算环节} & \multicolumn{1}{c}{本步工作} & \multicolumn{1}{c}{计算结果}\\\midrule
+组批与路线调整 & 调整箱组、停靠顺序或机型 & 候选运输结构\\[3pt]
+单架次计算 & 逐段更新载荷、能耗与时间 & 能耗、时长及交付偏移\\[3pt]
+任务接续调整 & 分配机体和电池，排定任务 & 资源指派与开始时刻\\[3pt]
+完整方案比较 & 检查可行性，比较四项指标 & 候选评分与搜索记录\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+初始排程同时考虑原架次次序和紧迫度次序。随后交换或移动架次，取已比较排列中$\boldsymbol\Psi$较小的安排。外层每轮改变一种组批、路线或机型，再执行表中的后续计算。
+
+设当前方向的目标为$F$，$\mathcal C_F$为其约束集合，$U_k$为$[0,1]$上的均匀随机数，第$k$轮当前方案和新候选分别记为$X_k$、$X'_k$。当前方案的更新写为
+\begin{equation}
+X_{k+1}=\begin{cases}
+X'_k,&X'_k\in\mathcal C_F,\ U_k\le P_{\rm acc},\\
+X_k,&\text{其余情况}.
+\end{cases}
+\label{eq:q2_current_update}
+\end{equation}
+同时单独保留前$k$轮的最小评分$f_k^*$：
+\begin{equation}
+f_{k+1}^*=\min\{f_k^*,F(X'_k)\},\qquad
+f_{k+1}^*\le f_k^*,\qquad f_k^*\ge0,
+\label{eq:q2_best_stability}
+\end{equation}
+其中不满足条件的候选按$+\infty$计。式~\eqref{eq:q2_current_update}允许暂时接受较差方案，式~\eqref{eq:q2_best_stability}保留已有改进。各方向达到迭代上限后，汇总并比较非支配方案；集中处理相邻同区交接，再调整任务次序，得到最终运输与资源安排。
+
+设外层迭代数为$N$，每次内层比较$I$个排列，货箱数为$B$，架次数为$K$。同型设备规模记为$R_{\max}=\max_g(|\mathcal U_g|+|\mathcal B_g^{\rm bat}|)$。航段几何计算完成后，计算量分解为
+\begin{equation}
+\begin{aligned}
+&\text{单个运输结构：}\quad O(B\log B+K),\\
+&\text{一次资源排程：}\quad O(KR_{\max}+B),\\
+&\text{全部迭代：}\quad
+O\!\left(N\left[B\log B+K+I(KR_{\max}+B)\right]\right).
+\end{aligned}
+\label{eq:q2_complexity}
+\end{equation}
+16个节点最多对应$16^2$组有向节点对，航段几何由节点位置与DEM预先确定。
+
+
+固定运输结构、资源指派和接续关系后，时间递推由相加与取最大值组成。对任意实数$a,b,a',b'$，由
+\begin{equation}
+|\max(a,b)-\max(a',b')|\le\max(|a-a'|,|b-b'|)
+\label{eq:q2_max_stability}
+\end{equation}
+可知取最大值的资源同步运算不放大已有的时间扰动，沿接续路径新增的时长误差按路径累积。
+
+\FloatBarrier
+\subsection{调度结果与指标权衡}\label{sec:q2_results}
+\subsubsection{四指标比较与最终方案选择}\label{sec:q2_weight_tradeoff}
+在零迟到候选中，本文采用23架次的时效优先方案：80箱均按时交付，机队最晚返航时刻为6221.69 s（103.69 min），总能耗70.849 kWh。表~\ref{tab:q2_weight_compare}列出采用方案与六项对照，均满足$L=0$。返航延后取各方案完成时间减去采用方案完成时间，节能量取采用方案能耗减去各方案能耗，差值按未舍入结果计算。
+
+\begin{table}[H]\centering
+\caption{零迟到代表方案的时间、能耗与架次数比较}\label{tab:q2_weight_compare}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\modeltablewidth}{@{\extracolsep{\fill}}cccccc@{}}
+\toprule
+方案 & $K$ & \makecell{$M$\\/min} & \makecell{$E$\\/kWh} & \makecell{返航延后\\/min} & \makecell{节能量\\/kWh}\\\midrule
+\textbf{采用方案} & \textbf{23} & \textbf{103.69} & \textbf{70.849} & \textbf{0.00} & \textbf{0.000} \\
+加权基线 & 24 & 119.68 & 70.008 & 15.98 & 0.841 \\
+22架次时效 & 22 & 109.61 & 70.261 & 5.91 & 0.588 \\
+6700 s内节能 & 22 & 110.80 & 69.896 & 7.10 & 0.953 \\
+6900 s内节能 & 22 & 114.11 & 68.630 & 10.41 & 2.219 \\
+19架次节能 & 19 & 142.74 & 60.784 & 39.04 & 10.065 \\
+18架次节能 & 18 & 158.65 & 63.493 & 54.96 & 7.356 \\
+\bottomrule\end{tabular*}\endgroup
+\end{table}
+
+加权基线由$M+2E$方向搜索得到，采用方案来自$M+0.5E$方向。相对基线，采用方案提前15.98 min返航，缩短13.35\%，减少1架次，能耗增加0.841 kWh（1.20\%）。将两者代入同一$M+2E$评分，采用方案的评分仍较低，说明其在该评分下也优于这项基线。
+
+三个22架次备选分别侧重时效与给定时间预算内的节能。时效备选比采用方案少1架次、节省0.588 kWh，代价是晚返航5.91 min；6700 s和6900 s内的节能备选分别节省0.953 kWh和2.219 kWh，晚返航7.10 min和10.41 min。19架次方案节省10.065 kWh（14.21\%），但晚返航39.04 min；18架次方案进一步减少一次出动，却比19架次方案更晚完成且耗电更多。考虑应急任务需尽早完成交付并释放机队，本文选取23架次方案。
+
+少架次搜索还得到一项14架次对照：$M=14305.03$ s，$E=73.409$ kWh，24个软期望货箱迟到，$L=1077968.13$。该对照表明，继续压缩架次可能同时增加配送迟到与运输能耗。
+
+\subsubsection{运输路线与架次安排}
+表~\ref{tab:q2_uav_route_summary}列出23架次的物资组成、路线与资源安排。A、B、C型分别执行11、6、6架次，其中10架次连续访问多个服务区。C型运送40箱、382 kg物资；四架A型无人机同时开始首轮准备，共承担31个硬时限货箱中的16箱。表中粗体行Q2-021为最后返航架次，准备开始至起飞之间包含机体准备与逐箱装载。
+\begingroup\setlength{\tabcolsep}{3pt}\setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}
+\begin{longtable}{@{}>{\centering\arraybackslash}p{42pt}>{\centering\arraybackslash}p{43pt}>{\centering\arraybackslash}p{62pt}>{\centering\arraybackslash}p{87pt}>{\centering\arraybackslash}p{68pt}>{\centering\arraybackslash}p{58pt}>{\centering\arraybackslash}p{58pt}@{}}
+\caption{采用方案的物资分配、运输路线与资源安排}\label{tab:q2_uav_route_summary}\\
+\toprule
+架次 & \makecell{无人机\\/机型} & 电池 & 访问顺序 & \makecell{医疗/饮水\\食品/卫生\\（箱）} & \makecell{准备开始\\/s} & \makecell{返航\\/s}\\\midrule\endfirsthead
+\caption[]{采用方案的物资分配、运输路线与资源安排（续）}\\
+\toprule
+架次 & \makecell{无人机\\/机型} & 电池 & 访问顺序 & \makecell{医疗/饮水\\食品/卫生\\（箱）} & \makecell{准备开始\\/s} & \makecell{返航\\/s}\\\midrule\endhead
+\bottomrule\endlastfoot
+Q2-001 & U01/A & A-BAT-01 & S015$\to$S007 & 2/1/0/0 & 0.00 & 2309.99 \\
+Q2-002 & U02/A & A-BAT-02 & \makecell[c]{S009$\to$S002\\$\to$S013} & 2/1/0/0 & 0.00 & 2675.53 \\
+Q2-003 & U03/A & A-BAT-03 & S012$\to$S010 & 2/1/0/0 & 0.00 & 2536.72 \\
+Q2-004 & U04/A & A-BAT-04 & S013 & 0/1/1/0 & 0.00 & 1612.11 \\
+Q2-005 & U05/B & B-BAT-01 & S003 & 0/2/0/0 & 0.00 & 2020.52 \\
+Q2-006 & U06/B & B-BAT-02 & S007 & 0/2/0/0 & 0.00 & 1576.28 \\
+Q2-007 & U07/C & C-BAT-01 & S001 & 2/3/2/1 & 0.00 & 1626.17 \\
+Q2-008 & U08/C & C-BAT-02 & S001 & 0/4/1/1 & 0.00 & 1494.17 \\
+Q2-009 & U08/C & C-BAT-03 & S002 & 1/3/1/1 & 1494.17 & 3601.98 \\
+Q2-010 & U06/B & B-BAT-03 & S010$\to$S014 & 1/1/1/0 & 1576.28 & 3692.32 \\
+Q2-011 & U04/A & A-BAT-05 & S014 & 0/1/1/0 & 1612.11 & 3602.52 \\
+Q2-012 & U07/C & C-BAT-04 & S006 & 1/3/1/1 & 1626.17 & 3187.72 \\
+Q2-013 & U05/B & B-BAT-04 & S004 & 1/1/1/0 & 2020.52 & 4002.17 \\
+Q2-014 & U01/A & A-BAT-06 & S001$\to$S012 & 0/1/1/0 & 2309.99 & 4680.84 \\
+Q2-015 & U03/A & A-BAT-04 & S009 & 0/1/1/0 & 2697.23 & 4385.85 \\
+Q2-016 & U07/C & C-BAT-02 & S007$\to$S003 & 1/2/3/2 & 3187.72 & 5947.32 \\
+Q2-017 & U02/A & A-BAT-01 & S011$\to$S008 & 2/1/0/0 & 3585.30 & 6061.51 \\
+Q2-018 & U08/C & C-BAT-01 & S005$\to$S004 & 1/3/0/2 & 3601.98 & 6183.72 \\
+Q2-019 & U06/B & B-BAT-02 & S015$\to$S008 & 0/0/1/1 & 3692.32 & 6186.98 \\
+Q2-020 & U04/A & A-BAT-03 & S008 & 0/1/1/0 & 3991.13 & 6162.26 \\
+\textbf{Q2-021} & \textbf{U05/B} & \textbf{B-BAT-01} & \textbf{S004$\to$S002} & \textbf{0/1/1/0} & \textbf{4002.17} & \textbf{6221.69} \\
+Q2-022 & U03/A & A-BAT-02 & S005 & 0/1/1/0 & 4385.85 & 6078.04 \\
+Q2-023 & U01/A & A-BAT-05 & S011 & 0/1/1/0 & 4787.01 & 6009.03 \\
+\end{longtable}\endgroup
+
+货箱分配和站内交接顺序见附录表~\ref{tab:app_q2_box_assign}。图~\ref{fig:q2_route2d_placeholder}和图~\ref{fig:q2_route3d_early}展示六条代表航线。Q2-002依次访问S009、S002和S013，在一次任务中交付三区货箱；Q2-021串联S004与S002，其返航时刻决定$M$。每站卸货后，下一航段按剩余载荷计算能耗，访问顺序因而同时影响交付时间与耗电。
+
+
+
+三维分面共用高程标尺，逐段升降按式~\eqref{eq:q2_delivery_time}计时。
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=\modeltablewidth]{07_q2_review/03_二维多点串飞路线.pdf}
+\caption{最终方案中的代表性运输航线}\label{fig:q2_route2d_placeholder}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\textwidth]{07_q2_review/04_三维航线_双面重排.pdf}
+\caption{六条代表航线的三维分布与逐段升降}\label{fig:q2_route3d_early}\label{fig:q2_route3d_late}
+\end{figure}
+\FloatBarrier
+
+\subsubsection{逐箱送达时刻与配送进度}
+逐箱结果由式~\eqref{eq:q2_offsets}计算，80箱的编号、交付时刻和时限见附录表~\ref{tab:app_q2_delivery}。最后一箱在5680.21 s（94.67 min）交付，平均交付时刻为3098.65 s。全部物资交付后，机队仍需9.02 min完成返航；交付进度与时限余量见图~\ref{fig:q2_delivery_refined}。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{07_q2_refined/02_交付进度与余量.pdf}
+\caption{交付进度与逐箱时限余量}\label{fig:q2_delivery_refined}
+\end{figure}
+
+表~\ref{tab:q2_delivery_check}按服务区汇总交付结果。末箱交付时刻反映该区全部物资的交付完成时间；硬、软余量分别取该区对应类别货箱的最小值，三项指标可由不同货箱决定。
+\begin{table}[!htbp]\centering
+\caption{各服务区的交付进度与时限余量}\label{tab:q2_delivery_check}
+\begin{tabular*}{\modeltablewidth}{@{\extracolsep{\fill}}ccccc@{}}
+\toprule
+服务区 & 箱数 & \makecell{末箱交付\\/min} & \makecell{最小硬余量\\/s} & \makecell{最小软余量\\/s}\\\midrule
+S001 & 15 & 53.14 & 2285.73 & 411.43 \\
+S002 & 8 & 93.75 & 618.51 & 690.51 \\
+S003 & 8 & 85.95 & 2043.27 & 2079.27 \\
+S004 & 6 & 91.10 & 1985.36 & 1733.84 \\
+S005 & 6 & 91.91 & 5896.79 & 5315.30 \\
+S006 & 6 & 47.26 & 836.41 & 800.41 \\
+S007 & 5 & 75.29 & 1876.08 & 2564.22 \\
+S008 & 5 & 91.94 & 1943.83 & 1843.08 \\
+S009 & 3 & 63.72 & 7006.87 & 10576.87 \\
+S010 & 3 & 43.86 & 998.50 & 4568.50 \\
+S011 & 3 & 94.67 & 5119.79 & 8749.79 \\
+S012 & 3 & 65.10 & 2235.52 & 3293.77 \\
+S013 & 3 & 35.78 & 1453.00 & 6146.41 \\
+S014 & 3 & 51.08 & 535.01 & 4315.12 \\
+S015 & 3 & 80.33 & 5942.27 & 9580.11 \\
+\bottomrule\end{tabular*}
+\end{table}
+
+S001在53.14 min完成全部物资交付，但其中一箱饮用水仅剩411.43 s软期望余量；S011在94.67 min才全部交付，其时限余量却更充足。最晚完成的服务区与最易出现迟到的货箱并不重合。
+\FloatBarrier
+
+\subsubsection{无人机与电池使用情况}
+8架无人机与14块电池均投入运输，其中9块电池充满后再次使用。图~\ref{fig:q2_uav_gantt_placeholder}区分准备装载、任务执行与同型电池等待，条内编号对应架次编号的末三位。U05从计划开始连续执行Q2-005、Q2-013和Q2-021，其最后返航时刻决定$M$。
+
+图~\ref{fig:q2_uav_gantt_placeholder}以黑框标出U05的连续任务，以虚线标出全部返航时刻。U06和U08的占用率约99.4\%；四架A型无人机等待期间，同型电池均处于任务占用或充电状态。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{07_q2_refined/03_无人机任务接续.pdf}
+\caption{无人机任务接续与同型电池等待}\label{fig:q2_uav_gantt_placeholder}
+\end{figure}
+
+图~\ref{fig:q2_battery_gantt_placeholder}中，电池返航后充电，充满后供同型无人机复用；全部返航后的充电区间不计入$M$。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{07_q2_refined/04_共享电池接续.pdf}
+\caption{共享电池的任务占用、充电与复用}\label{fig:q2_battery_gantt_placeholder}
+\end{figure}
+
+A、B、C型分别使用6、4、4块电池，其中5、2、2块复用。U02首轮使用A-BAT-02，于2675.53 s返航；随后等待909.77 s，改用首轮由U01使用的A-BAT-01。该电池于3585.30 s充满，U02随即开始第二次任务。完整资源序列见附录表~\ref{tab:app_q2_uav_sequence}与表~\ref{tab:app_q2_battery_sequence}。
+
+\FloatBarrier
+\subsection{资源可行性与求解结果验证}\label{sec:q2_validation}
+\subsubsection{物理量与资源时序回算}
+固定最终方案的货箱、路线、机型和资源指派，从原始附件重算逐段载荷、飞行能耗和交接时间。对每个货箱检查$C_b=s_r+\delta_{br}$，对每个架次检查$R_r=s_r+\Delta_r$及电池充满时刻，随后按资源编号排序所有占用区间并检查相邻区间。表~\ref{tab:q2_validation}给出约束检查结果。
+
+\begin{table}[!htb]
+\centering
+\caption{问题二最终方案的约束检查}\label{tab:q2_validation}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\modeltablewidth}{@{\extracolsep{\fill}}ccc@{}}
+\toprule
+检验项目 & 结果 & 边界或余量 \\
+\midrule
+货箱唯一交付与归属 & 80箱各一次 & 错区0箱 \\
+硬时限 & 31箱，违约0箱 & 最小余量535.01 s \\
+软期望送达 & 49箱，迟到0箱 & $L=0$ \\
+最小载质量余量 & 2.000 kg & Q2-005、Q2-006 \\
+最小容积余量 & 0.005 m$^3$ & Q2-004等A型架次 \\
+最低返航SOC & 23.80\% & 高于20\%约3.80个百分点 \\
+无人机/电池型号匹配 & 23架次全部匹配 & 匹配错误0次 \\
+无人机/电池占用冲突 & 0 / 0 & 分别检查资源区间 \\
+\bottomrule
+\end{tabular*}
+\endgroup
+\end{table}
+
+\Needspace{6\baselineskip}
+80箱均恰好交付一次；31个硬时限货箱全部按时，49个软期望货箱迟到为零。逐箱偏移展开式与调度表中的交付时刻的最大差为$9.1\times10^{-13}$ s，能耗求和为70.849140 kWh，最大返航时刻为6221.693105 s。机体和电池均无区间冲突，最紧硬时限为S014-MED-01，余量535.01 s。33份候选方案的回算记录见附录表~\ref{tab:app_q2_candidates33}。
+
+\subsubsection{问题一固定方案的时限适配检查}
+问题一的既定组批与机型安排在问题二的资源限制下存在时限冲突。其S002、S010、S012、S013和S014五个B型架次均含3600 s硬时限货箱，而B型实体机只有两架，至少一架须接续执行三个任务。即使电池始终可用，第三个任务也不早于两个最短任务结束后开始，即$1510.47+1555.38=3065.85$ s。另一方面，即使先交接硬时限货箱，这五个任务中最宽松的准备开始上限也仅为2597.23 s，故原组批与机型安排无法全部按时交付。相应箱组和作业时长见附录表~\ref{tab:app_q1_main_boxes}与表~\ref{tab:app_q1_main_perf}。这一冲突针对问题一的固定方案；表~\ref{tab:q2_weight_compare}中的18架次备选经过重新组批和排程，仍能满足时限。
+
+\subsubsection{固定运输结构的完成时间下界}
+对一组已确定的运输架次，任一机型$g$的全部作业时长都必须由$|\mathcal U_g|$架实体机承担。每架机在$[0,M]$内的占用不超过$M$，因此
+\begin{equation}
+\sum_{r:g_r=g}\Delta_r\le|\mathcal U_g|M,\qquad
+M\ge\underline M(\mathcal T):=
+\max\left\{\max_r\Delta_r,\ \max_g\frac{\sum_{r:g_r=g}\Delta_r}{|\mathcal U_g|}\right\}.
+\label{eq:q2_fixed_structure_bound}
+\end{equation}
+这里$\mathcal T$为固定的机型、组批与访问顺序集合；右侧允许电池始终可用，因而给出了该运输结构的排程下界。将最终23架次代入，得到$\underline M(\mathcal T)=6204.34$ s，由B型机的累计工作量决定。实际完成时间与此下界相差17.36 s，约为0.28\%。这说明在当前运输结构下，实体机负荷已经接近均摊下界，进一步缩短完成时间需结合运输结构调整与资源等待分析。
+
+\subsubsection{交付时限的扰动余量}
+保持路线、资源指派和相对任务次序，将整个计划统一延后$d\ge0$。由式~\eqref{eq:q2_offsets}可得$C_b'=C_b+d$、$R_r'=R_r+d$、$F_r'=F_r+d$，能耗和区间相交关系不变。于是保留全部按时交付的最大统一延后量为
+\begin{equation}
+d_{\max}=\min\left\{
+\min_{b\in\mathcal B_H}(D_b^{\rm H}-C_b),\
+\min_{b\in\mathcal B_S}(D_b-C_b)\right\}.
+\label{eq:q2_uniform_delay}
+\end{equation}
+最紧硬、软时限余量分别为535.01 s和411.43 s，故整体启动最多可统一延后411.43 s。各架次的时间表及飞行阶段用于问题三的通信需求计算。
+\label{sec:q2_end}

@@ -1,0 +1,549 @@
+\section{问题三：连续通信约束下的运输与中继联合调度}\label{sec:q3}
+\FloatBarrier
+\subsection{运输--中继联合调度模型}\label{sec:q3_model}
+设运输与中继架次集合分别为$\mathcal R_T$和$\mathcal R_R$。运输决策$X_T$及其可行域$\mathcal F_T$沿用第六章的变量与约束。中继架次$\ell$的悬停水平位置、离地高度、执行机体、能源组件、准备开始及服务结束时刻分别为$\boldsymbol\xi_\ell,h_\ell,u_\ell^R,\gamma_\ell,s_\ell^R,b_\ell$，合记为$X_R$。建链完成、返航、机体可再用、组件充满时刻及架次能耗由中继物理关系$\Phi_R$确定，记为$(a_\ell,R_\ell^R,U_\ell^R,F_\ell^R,E_\ell^R)$，其展开式见第7.2节。联合决策为$X_3=(X_T,X_R)$。
+
+运输架次$r$的通信保障时域为$\mathcal I_r=[t_r^{\mathrm{dep}},R_r]$。以$d_r(t),c_{r\ell}(t),g_\ell\in\{0,1\}$分别表示直连、接入和回传链路的双向可用性，以$y_{r0}(t)$、$y_{r\ell}(t)$表示由G01或中继架次$\ell$提供通信保障，合记为$y$。配送及时性、联合完成时间、总能耗及两类架次数定义为
+\begin{equation}
+\begin{aligned}
+&L=\sum_{b\in\mathcal B_S}p_b[C_b-D_b]^+,\qquad K_T=|\mathcal R_T|,\quad K_R=|\mathcal R_R|,\\
+&M=\max\!\left(\{R_r:r\in\mathcal R_T\}\cup\{R_\ell^R:\ell\in\mathcal R_R\}\right),\\
+&E=\sum_{r\in\mathcal R_T}E_r+\sum_{\ell\in\mathcal R_R}E_\ell^R.
+\end{aligned}
+\label{eq:q3_objectives}
+\end{equation}
+运输--中继联合调度模型为
+\begin{equation}
+\begin{aligned}
+&\min_{X_3,y}\quad\boldsymbol Z_3=(L,M,E,K_T,K_R)\\[3pt]
+&\mathrm{s.t.}\quad\left\{\begin{aligned}
+&X_T\in\mathcal F_T,\\
+&\boldsymbol\xi_\ell\in\Omega_{\mathrm{DEM}},\quad 0<h_\ell\le H_R^{\max},\\
+&(a_\ell,R_\ell^R,U_\ell^R,F_\ell^R,E_\ell^R)
+=\Phi_R(\boldsymbol\xi_\ell,h_\ell,s_\ell^R,b_\ell),\\
+&s_\ell^R\ge0,\quad a_\ell<b_\ell,\quad E_\ell^R\le(1-\rho_R)E_R^{\mathrm{use}},\\
+&u_\ell^R\in\mathcal U_R,\quad\gamma_\ell\in\mathcal C_R,\\
+&u_\ell^R=u_k^R\ \Longrightarrow\ U_\ell^R\le s_k^R\ \text{或}\ U_k^R\le s_\ell^R,\\
+&\gamma_\ell=\gamma_k\ \Longrightarrow\ F_\ell^R\le s_k^R\ \text{或}\ F_k^R\le s_\ell^R,\\
+&g_\ell=1,\quad y_{r0}(t)=d_r(t),\\
+&y_{r0}(t)+\sum_{\ell\in\mathcal R_R}y_{r\ell}(t)=1,\\
+&y_{r\ell}(t)\le c_{r\ell}(t),\quad y_{r\ell}(t)\le g_\ell,\\
+&y_{r\ell}(t)\le\mathbf1_{[a_\ell,b_\ell]}(t),\\
+&y_{r0}(t),y_{r\ell}(t)\in\{0,1\}.
+\end{aligned}\right.
+\end{aligned}
+\label{eq:q3_master_constraints}
+\end{equation}
+式中，$\mathbf1_{A}(t)$表示时刻$t$是否属于集合$A$的示性函数；$\Omega_{\mathrm{DEM}}$为有效地形覆盖范围，$H_R^{\max}$为悬停离地高度上限；$\mathcal U_R,\mathcal C_R$为中继机与能源组件集合，$E_R^{\mathrm{use}},\rho_R$为组件可用能量与返航余量比例。资源接续约束作用于$\ell\ne k$，通信约束作用于全部$r\in\mathcal R_T$及$t\in\mathcal I_r$。$\Phi_R$包含准备、往返飞行、建链、悬停服务、机体周转和两阶段充电关系；$M$取全部运输与中继架次的最晚返航时刻。通信约束保证直连优先、保障来源唯一，并要求中继服务期间接入与回传同时可用。
+
+
+
+\clearpage
+\FloatBarrier
+\subsection{模型推导与求解}\label{sec:q3_solver}
+灾后无人机通信研究通常联合考虑中继选择与轨迹\cite{chen2023}，或将轨迹与资源分配共同优化\cite{tang2024}。本题还需协调运输时限与中继服务时段。模型~\eqref{eq:q3_master_constraints}同时含有运输结构、资源时序与连续通信三类耦合决策。在统一时空网格上同时枚举货箱组批、运输路线、中继位置和服务窗口时，组合规模随运输结构和轨迹状态迅速增长。根据“运输结构决定通信需求、通信需求约束运输时序”的耦合关系，求解采用外层运输邻域与内层中继排程。给定运输结构后，先由运输物理关系得到逐箱交付、返航、能耗和完整三维轨迹，据此提取直连失效区间并构造有限覆盖事件；中继子问题再联合确定运输后移量、中继位置、服务窗口和资源分配。离散排程完成后，用未取整物理量重新计算时限、能量、资源占用和全过程通信。计算流程为
+\[
+\mathcal T
+\xrightarrow{\;\Phi_T\;}
+\{C_b,R_r,E_r,\boldsymbol x_r(t)\}
+\xrightarrow{\;\Phi_C\;}
+\mathcal E(\mathcal T)
+\xrightarrow{\;\text{CP-SAT}\;}
+(\boldsymbol\theta,X_R)
+\xrightarrow{\;\text{物理回算}\;}
+\boldsymbol Z_3 ,
+\]
+其中$\Phi_T$表示运输物理回算，$\Phi_C$表示由三维轨迹构造通信覆盖事件；$\mathcal T$为运输结构，$\boldsymbol x_r(t)$表示运输架次$r$在时刻$t$的三维位置，$\mathcal E(\mathcal T)$为该运输方案诱导的覆盖事件集合，$\boldsymbol\theta=(\theta_r)$为运输架次后移量。图~\ref{fig:q3_flow}给出完整计算顺序。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{08_q3_review/00_问题三求解流程_定稿.pdf}
+\caption{问题三的运输与中继联合求解流程}\label{fig:q3_flow}
+\end{figure}
+
+\subsubsection{运输全过程的通信链路判定}\label{sec:q3_link}
+运输位置按第~\ref{sec:common}章的逐航段规则计算。将架次$r$划分为爬升、巡航、下降和投送阶段，阶段$k$的起止时刻为$t_{rk}^0,t_{rk}^1$，端点位置为$\boldsymbol x_{rk}^0,\boldsymbol x_{rk}^1$。以经度、纬度和海拔表示位置，在各阶段内有
+\begin{equation}
+\boldsymbol x_r(t)=\boldsymbol x_{rk}^0+\frac{t-t_{rk}^0}{t_{rk}^1-t_{rk}^0}(\boldsymbol x_{rk}^1-\boldsymbol x_{rk}^0),\qquad t\in[t_{rk}^0,t_{rk}^1].
+\label{eq:q3_trajectory}
+\end{equation}
+爬升和下降阶段的水平位置不变，巡航阶段保持航段巡航海拔；投送阶段两端位置相同，海拔为服务区地面以上30 m。各阶段按实际时长接续，覆盖从起飞到返航的全部通信保障时域。固定网关位于O01地面以上20 m，中继通信端点为悬停位置及其海拔。
+
+对通信端点$u,v$，记同一时刻的水平距离为$d_{uv}^{\rm hor}(t)$，海拔为$z_u(t),z_v(t)$，则链路三维距离为
+\begin{equation}
+D_{uv}(t)=\frac{\sqrt{[d_{uv}^{\rm hor}(t)]^2+[z_u(t)-z_v(t)]^2}}{1000}.
+\label{eq:q3_link_distance}
+\end{equation}
+式中水平距离与海拔以m计，$D_{uv}$以km计。照明与监控覆盖问题中的几何可视性分析\cite{zhu2022}也涉及障碍物遮挡；本题结合DEM检查通信端点之间的视线。沿两端点的视线连线检查DEM高程，若沿途地形高于对应视线高度，则遮挡变量$o_{uv}(t)=1$，否则为0。采用最近邻DEM高程时，该判定可写为
+\begin{equation}
+ o_{uv}(t)=\mathbf1\!\left\{\exists\alpha\in(0,1):\
+ z_{\rm DEM}\big((1-\alpha)\boldsymbol\xi_u(t)+\alpha\boldsymbol\xi_v(t)\big)
+ >(1-\alpha)z_u(t)+\alpha z_v(t)\right\}.
+\label{eq:q3_obstruction}
+\end{equation}
+其中$\boldsymbol\xi_u,\boldsymbol\xi_v$为水平坐标，$z_{\rm DEM}(\boldsymbol\xi)$为位置$\boldsymbol\xi$处的地面高程，$\alpha$为视线上的位置参数。按赛题附录3，总传播损耗为
+\begin{equation}
+\mathcal L_{uv}(t)=32.45+20\log_{10}f+20\log_{10}D_{uv}(t)+L_{\rm obs}o_{uv}(t),
+\label{eq:q3_path_loss}
+\end{equation}
+载波频率$f=2400$ MHz，遮挡附加损耗$L_{\rm obs}=10$ dB。对方向$u\to v$，发射功率、两端天线增益、系统损耗、接收灵敏度与衰落裕量决定允许的传播损耗：
+\begin{equation}
+\begin{aligned}
+&\Lambda_{u\to v}=P_u^{\rm tx}+G_u^{\rm tx}+G_v^{\rm rx}-L_{\rm sys}-P_v^{\rm sens}-M_v^{\rm fade},\\
+&\Lambda_{uv}=\min\{\Lambda_{u\to v},\Lambda_{v\to u}\},\qquad
+\chi_{uv}(t)=\mathbf1\{\mathcal L_{uv}(t)\le\Lambda_{uv}\}.
+\end{aligned}
+\label{eq:q3_bidirectional}
+\end{equation}
+其中$\Lambda_{u\to v}$为方向$u\to v$的允许传播损耗，$\Lambda_{uv}$为双向允许传播损耗，$\chi_{uv}(t)$为时刻$t$的双向链路可用状态。式中$P_u^{\rm tx}$为发射功率，$G_u^{\rm tx},G_v^{\rm rx}$为发射、接收天线增益，$L_{\rm sys}$为系统损耗，$P_v^{\rm sens}$和$M_v^{\rm fade}$分别为接收灵敏度和衰落裕量；功率与接收灵敏度以dBm计，其余链路预算量以dB计。取双向门限的较小值，同时满足指令下传与状态回传要求。代入附件参数，直连、接入和回传门限分别为122、116、126 dB。
+
+令$G$表示固定网关，链路下标$r,\ell$分别指对应架次正在使用的运输机与中继机，则第7.1节中的三个判定量为$d_r(t)=\chi_{rG}(t)$、$c_{r\ell}(t)=\chi_{r\ell}(t)$和$g_\ell=\chi_{\ell G}$。中继悬停期间位置固定，回传状态亦固定。定义时刻$t$可为架次$r$服务的中继集合
+\begin{equation}
+\mathcal A_r(t)=\{\ell\in\mathcal R_R:a_\ell\le t\le b_\ell,\ c_{r\ell}(t)=1,\ g_\ell=1\}.
+\label{eq:q3_active_relays}
+\end{equation}
+$d_r(t)=1$时采用直连；$d_r(t)=0$且$\mathcal A_r(t)\ne\varnothing$时，从该集合选择一架中继；两者均不满足时为通信中断。接入和回传在同一时刻成立，才构成完整的两段通信链路。
+
+将双向允许传播损耗与实际传播损耗之差定义为链路余量。图~\ref{fig:q3_direct_margin}给出离地30 m投送高度下的直连余量分布，零余量等值线对应直连边界。在15个服务区的投送点中，$S_{001}$、$S_{006}$和$S_{011}$可直连G01，其余12个服务区需要中继接入。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.87\modeltablewidth]{08_q3_final/05_投送高度直连余量.pdf}
+\caption{投送作业高度下的双向直连链路余量与服务区通信条件}\label{fig:q3_direct_margin}
+\end{figure}
+
+
+\subsubsection{中继悬停位置、高度与服务时段约束}\label{sec:q3_hover_window}
+记中继架次$\ell$的悬停海拔为$z_\ell$，由地面高程与离地高度共同确定：
+\begin{equation}
+ z_\ell=z_{\rm DEM}(\boldsymbol\xi_\ell)+h_\ell,\qquad
+ \boldsymbol\xi_\ell\in\Omega_{\rm DEM},\quad 0<h_\ell\le H_R^{\max}.
+\label{eq:q3_hover_altitude}
+\end{equation}
+每个悬停点首先满足对G01的回传条件，再按式~\eqref{eq:q3_bidirectional}判断其对运输轨迹的接入能力。位置与高度同时影响通信覆盖、往返飞行和爬升耗电，因此可用悬停点还须留有执行通信服务的能量。
+
+中继由O01飞往悬停点，往返航段沿水平直线取地形净空，飞行时间沿用式~\eqref{eq:common_leg_time}并采用中继机速度参数，终点作业海拔取$z_\ell$。记去程、返程时间为$t_\ell^{\rm out},t_\ell^{\rm back}$，中继固定准备时间和建链时间分别为$t_R^{\rm prep},t_R^{\rm link}$，则准备开始、建链完成、服务结束和返航时刻之间满足
+\begin{equation}
+\begin{aligned}
+&a_\ell=s_\ell^R+t_R^{\rm prep}+t_\ell^{\rm out}+t_R^{\rm link},\\
+&R_\ell^R=b_\ell+t_\ell^{\rm back},\qquad s_\ell^R\ge0,\quad b_\ell>a_\ell.
+\end{aligned}
+\label{eq:q3_service_times}
+\end{equation}
+中继抵达后经过建链才能提供服务，故通信可用窗口为$[a_\ell,b_\ell]$。给定服务窗口，也可由第一式反推准备开始时刻，检验中继能否按时就位。
+
+记运输架次$r$的直连失效时刻集合为$\mathcal D_r=\{t\in\mathcal I_r:d_r(t)=0\}$。全过程连续通信要求
+\begin{equation}
+\mathcal D_r\subseteq\bigcup_{\ell:g_\ell=1}
+\bigl([a_\ell,b_\ell]\cap\{t\in\mathcal I_r:c_{r\ell}(t)=1\}\bigr),\qquad r\in\mathcal R_T.
+\label{eq:q3_time_coverage}
+\end{equation}
+式~\eqref{eq:q3_time_coverage}同时限定空间可达和时间覆盖。一个悬停点即使能够覆盖某段路线，也必须在运输机通过该路段时完成建链并持续服务；多个可用窗口可以接续覆盖同一运输架次。
+
+\subsubsection{中继能耗与机体、能源组件周转}\label{sec:q3_relay_energy}
+设中继计划起飞质量为$m_R$，巡航功率为$P_R^c$，巡航速度为$v_R^c$，爬升效率为$\eta_R$。对去程或返程航段$v\in\{\mathrm{out},\mathrm{back}\}$，水平距离为$d_\ell^v$、爬升高度为$h_\ell^{v,+}$，其飞行能耗为
+\begin{equation}
+E_\ell^v=\frac{P_R^c d_\ell^v}{3600v_R^c}
++\frac{m_Rg_0h_\ell^{v,+}}{\eta_R\,3.6\times10^6}.
+\label{eq:q3_relay_flight_energy}
+\end{equation}
+式中功率以kW计，距离、高度以m计，速度以m/s计，能耗以kWh计。悬停功率与通信附加功率分别记为$P_R^h,P_R^{\rm comm}$，按建链完成至服务结束的时长计服务耗电，有
+\begin{equation}
+\begin{aligned}
+&E_\ell^R=E_\ell^{\rm out}+E_\ell^{\rm back}
++\frac{(P_R^h+P_R^{\rm comm})(b_\ell-a_\ell)}{3600},\\
+&\mathrm{SOC}_\ell^{R,\rm back}=1-\frac{E_\ell^R}{E_R^{\rm use}}\ge\rho_R.
+\end{aligned}
+\label{eq:q3_relay_energy}
+\end{equation}
+其中$\mathrm{SOC}_\ell^{R,\rm back}$为中继架次$\ell$返航时能源组件的荷电状态。建链时间计入就位时间，式~\eqref{eq:q3_relay_energy}的服务能耗对应窗口$[a_\ell,b_\ell]$。由能量约束可得给定悬停点的最长服务时间
+\begin{equation}
+0<b_\ell-a_\ell\le
+\frac{3600\bigl[(1-\rho_R)E_R^{\rm use}-E_\ell^{\rm out}-E_\ell^{\rm back}\bigr]}{P_R^h+P_R^{\rm comm}}.
+\label{eq:q3_max_service}
+\end{equation}
+往返能耗越高，可分配给通信服务的时间越短。若右端非正，该位置不能承担正时长的中继服务。
+
+中继机返航后完成架次周转才能再次使用；能源组件则按返航SOC充至满电。记中继机固定周转时间为$t_R^{\rm turn}$，按中继组件参数得到的充电函数为$\tau_R(\cdot)$，机体和能源组件的占用区间分别记为$\mathcal J_\ell^U,\mathcal J_\ell^C$。采用式~\eqref{eq:common_charge}的两阶段充电关系，有
+\begin{equation}
+\begin{aligned}
+&U_\ell^R=R_\ell^R+t_R^{\rm turn},\qquad
+F_\ell^R=R_\ell^R+\tau_R(\mathrm{SOC}_\ell^{R,\rm back}),\\
+&\mathcal J_\ell^U=[s_\ell^R,U_\ell^R),\qquad
+\mathcal J_\ell^C=[s_\ell^R,F_\ell^R).
+\end{aligned}
+\label{eq:q3_resource_intervals}
+\end{equation}
+机体和组件均从准备开始占用。同一机体的$\mathcal J_\ell^U$两两不交，同一组件的$\mathcal J_\ell^C$两两不交；因此一架中继机可在周转完成后改用另一满电组件执行任务。位置、高度、准备开始与服务结束时刻确定后，式~\eqref{eq:q3_service_times}、\eqref{eq:q3_relay_energy}和\eqref{eq:q3_resource_intervals}共同给出第7.1节中的映射$\Phi_R$。
+
+\subsubsection{货箱时限与连续通信的联合调度约束}\label{sec:q3_joint_timing}
+对一组已确定的运输路线、箱序、机型和资源接续关系，设原准备开始、逐箱交付、返航及电池充满时刻分别为$\bar s_r,\bar C_b,\bar R_r,\bar F_r$。中继排程时允许架次整体后移$\theta_r\ge0$，则
+\begin{equation}
+\begin{aligned}
+&s_r=\bar s_r+\theta_r,\qquad C_b=\bar C_b+\theta_r\quad(b\in\mathcal B_r),\\
+&R_r=\bar R_r+\theta_r,\qquad F_r=\bar F_r+\theta_r.
+\end{aligned}
+\label{eq:q3_transport_shift}
+\end{equation}
+整体平移保持该架次的路线、载荷、时长和能耗不变。先定义架次$r$由硬时限给出的最大允许后移量
+\begin{equation}
+\Theta_r^{\rm H}=
+\begin{cases}
+\displaystyle\min_{b\in\mathcal B_r\cap\mathcal B_H}
+(D_b^{\rm H}-\bar C_b),&\mathcal B_r\cap\mathcal B_H\ne\varnothing,\\[3pt]
++\infty,&\mathcal B_r\cap\mathcal B_H=\varnothing .
+\end{cases}
+\label{eq:q3_shift_bound}
+\end{equation}
+于是对同一资源上先后执行的架次$r,r'$，运输后移量须满足
+\begin{equation}
+\begin{aligned}
+&0\le\theta_r\le\Theta_r^{\rm H},\\
+&\bar s_{r'}+\theta_{r'}\ge\bar R_r+\theta_r,\qquad\text{同一运输机},\\
+&\bar s_{r'}+\theta_{r'}\ge\bar F_r+\theta_r,\qquad\text{同一共享电池}.
+\end{aligned}
+\label{eq:q3_shift_limits}
+\end{equation}
+软时限货箱的迟到按$[\bar C_b+\theta_r-D_b]^+$计入$L$；在零迟到搜索中，另要求$\bar C_b+\theta_r\le D_b$。机体与电池的两条接续约束使后移影响沿资源使用顺序传递。
+
+记原排程中架次$r$的直连失效集合为$\bar{\mathcal D}_r$。空间轨迹保持不变时，后移后的失效集合仅随架次整体平移，即$\mathcal D_r=\bar{\mathcal D}_r+\theta_r$。因此，离散求解时，根据$\bar{\mathcal D}_r$的采样结果构造有限覆盖事件，并在求解后检验完整轨迹的连续覆盖。记$\mathcal H$为经过DEM范围、悬停高度和往返能量筛选后的有限候选位置集合。设$\{t_{rk}\}$为架次$r$在各物理阶段上的采样时刻，此处$k$为样本序号，对任一直连失效样本$t_{rk}\in\bar{\mathcal D}_r$，定义能够同时满足接入和回传条件的候选悬停位置集合
+\begin{equation}
+\mathcal H_{rk}
+=
+\left\{(\boldsymbol\xi,h)\in\mathcal H:
+\chi_{r,(\boldsymbol\xi,h)}(t_{rk})=1,\
+\chi_{(\boldsymbol\xi,h),G}=1
+\right\},
+\label{eq:q3_sample_sites}
+\end{equation}
+于是连续约束按
+\[
+\bar{\mathcal D}_r
+\longrightarrow
+\{(t_{rk},\mathcal H_{rk})\}
+\longrightarrow
+\mathcal E_r
+\longrightarrow
+\{q_{e\ell}\}
+\]
+逐步转化：先保留直连失效样本，再将同一架次中时间相邻且候选覆盖集合相同的样本合并为覆盖事件集合$\mathcal E_r$，其中$e\in\mathcal E_r$表示一个由相邻样本构造的覆盖事件。在事件首末样本的两侧加入保护时间，得到原排程上的覆盖区间$[\underline t_e,\overline t_e]$，并记其共同候选位置集合为$\mathcal H_e$。记$r(e)$为事件$e$所属的运输架次，令$q_{e\ell}=1$表示中继架次$\ell$承担事件$e$，则
+\begin{equation}
+\begin{aligned}
+&q_{e\ell}=1\ \Longrightarrow\
+\left\{\begin{aligned}
+&a_\ell\le\underline t_e+\theta_{r(e)},\\
+&b_\ell\ge\overline t_e+\theta_{r(e)},\\
+&(\boldsymbol\xi_\ell,h_\ell)\in\mathcal H_e,
+\end{aligned}\right.\\
+&\sum_{\ell\in\mathcal R_R}q_{e\ell}\ge1,\qquad q_{e\ell}\in\{0,1\}.
+\end{aligned}
+\label{eq:q3_event_coverage}
+\end{equation}
+候选位置均先通过回传判定。事件分配变量用于构造覆盖约束；实际通信仍按式~\eqref{eq:q3_master_constraints}选择唯一保障来源。时间保护量扩展了求解中的覆盖窗口，最终方案另按连续时间区间检验完整轨迹的链路可用性。
+
+运输后移会改变多个通信需求的重叠时段，同时消耗货箱时限余量并推迟后续资源接续；中继服务时长则直接影响能耗、返航和组件充满时刻。货箱时限、连续通信和两类资源排程由此联立。固定运输安排无法满足约束时，外层再调整组批、访问顺序或机型，重新生成运输轨迹与通信需求。
+
+
+
+\subsubsection{配送及时性、完成时间、能耗与架次的优化方法}\label{sec:q3_multiobjective}
+货箱硬时限作为可行性条件，软时限由$L$评价。本文优先选取全部货箱按时送达的方案，求解时先筛选$L=0$，再比较完成时间、总能耗及两类架次数。运输安排变化时重算全部五项指标；固定运输路线、箱序和机型后，中继子问题调整运输开始时刻、悬停位置、服务窗口及中继资源。
+
+在固定运输安排的子问题中，$K_T$与运输能耗$E_T=\sum_rE_r$为常量，总能耗的变化来自$E_R=\sum_\ell E_\ell^R$。将时间与能量转为整数表示，记$\widetilde L,\widetilde M$为整数秒下的迟到与完成时间，$\widetilde E_R$为以Wh表示的中继能耗，时效方向的目标为
+\begin{equation}
+\begin{aligned}
+&\min\quad J_T=10^{10}\widetilde L+10^5\widetilde M+10^4K_R+\widetilde E_R,\\
+&\mathrm{s.t.}\quad \widetilde L=0,\qquad \text{运输时限、中继覆盖及资源约束成立}.
+\end{aligned}
+\label{eq:q3_time_objective}
+\end{equation}
+式~\eqref{eq:q3_time_objective}保留$\widetilde L$项以统一评分形式；精修阶段固定$\widetilde L=0$，优先缩短$\widetilde M$，同一完成时间下以$10^4K_R+\widetilde E_R$综合评价中继架次与能耗。另一方向先减少中继架次，再缩短完成时间并降低中继能耗，使用
+\begin{equation}
+\min\quad J_R=10^{10}K_R+10^5\widetilde M+\widetilde E_R,\qquad \widetilde L=0,
+\label{eq:q3_sortie_objective}
+\end{equation}
+并保留相同的可行性约束。两式在同一离散可行域内生成时效导向和架次导向方案。所比较方案均至多启用6个中继架次，每个架次可用能量不超过$3.2\times0.8=2.56$ kWh，故$\widetilde E_R\le15360$ Wh。时效方向中，$10^4K_R+\widetilde E_R\le75360<10^5$，保证1 s完成时间的改进优先于低层评分变化。对这些方案的固定结构子问题，求解时间域给出$\widetilde M\le18610$ s，因而$10^5\widetilde M+\widetilde E_R<10^{10}$且$\widetilde E_R<10^5$，架次方向依次优先比较$K_R$、$\widetilde M$和$\widetilde E_R$。权重作用于整数化子问题，候选之间统一按未取整物理量比较；运输路线改变后，$E_T$和$K_T$同步重算，总能耗按$E_T+E_R$计。
+
+设$\mathcal C$为通过物理、资源与连续通信检验的联合方案集合，以$X,Y$表示其中的方案，$\boldsymbol Z(X)=(L,M,E,K_T,K_R)$，其中$Z_j(X)$表示该五维指标向量的第$j$个分量。若
+\begin{equation}
+\begin{aligned}
+&Z_j(X)\le Z_j(Y)\quad(j=1,\ldots,5),\\
+&\exists j:\ Z_j(X)<Z_j(Y),
+\end{aligned}
+\label{eq:q3_dominance}
+\end{equation}
+则$X$支配$Y$。在$\mathcal C$内保留非支配方案；同为零迟到时，再比较$M,E,K_T,K_R$，据此刻画完成时间、能耗和架次数之间的取舍。
+
+对较快但耗能较高的方案$A$与较慢、较节能的方案$B$，可用$F_\lambda=M+\lambda E$解释时间与能耗的取舍，其中$\lambda$的单位为s/kWh。以$M_A,E_A$和$M_B,E_B$分别表示两方案的时间与能耗，评分相同时
+\begin{equation}
+\lambda^*=\frac{M_B-M_A}{E_A-E_B},\qquad M_A<M_B,\quad E_A>E_B.
+\label{eq:q3_tradeoff_rate}
+\end{equation}
+当$\lambda<\lambda^*$时倾向方案$A$，反之倾向方案$B$。该比较适用于给定迟到和架次要求后的时间--能耗选择。线性加权只能选出候选点下凸包上的支撑解，因此非支配比较仍保留未被某一权重选中的折中方案。
+
+五指标接近时，再比较硬时限余量
+\begin{equation}
+S_H(X)=\min_{b\in\mathcal B_H}\{D_b^{\rm H}-C_b(X)\}.
+\label{eq:q3_selection_slack}
+\end{equation}
+$S_H$表示最紧货箱距截止时刻的提前量，用于区分五指标相近但执行余量不同的方案。结果部分同时给出原始指标、能耗差额和交付余量。
+
+\subsubsection{运输安排与中继调度的联合求解}\label{sec:q3_joint_solver}
+记运输结构为
+\[
+\mathcal T=\{P_r,\mathcal B_{rj},\pi_{rj},g_r\}_{r\in\mathcal R_T}.
+\]
+问题二中不同时间、能耗和架次数偏好的可行方案作为外层搜索起点。对任一$\mathcal T$，依次施加访问顺序交换、区内箱序交换、跨架次货箱转移、架次拆分、架次合并及机型调整，并按第六章物理关系重新计算
+\begin{equation}
+\Phi_T(\mathcal T)
+=
+\{q_{rj},E_r,\delta_{br},R_r,F_r,
+\mathrm{SOC}_r^{\rm back},u_r,\beta_r,s_r\}_{r\in\mathcal R_T}.
+\label{eq:q3_transport_recalc}
+\end{equation}
+由此得到运输可行结构集合
+\begin{equation}
+\mathcal C_T=
+\left\{
+\mathcal T:\exists\,(\boldsymbol u,\boldsymbol\beta,\boldsymbol s),\;
+X_T(\mathcal T,\boldsymbol u,\boldsymbol\beta,\boldsymbol s)\in\mathcal F_T
+\right\}.
+\label{eq:q3_transport_feasible_set}
+\end{equation}
+其中$\boldsymbol u,\boldsymbol\beta,\boldsymbol s$分别表示运输无人机指派、电池指派和架次开始时刻向量；$\mathcal F_T$为第7.1节继承的问题二运输可行域，包含货箱唯一交付、容量、返航能量、硬时限以及运输机和共享电池接续约束。外层邻域会同步改变逐段剩余载荷、逐箱交付时刻、运输资源接续和后续通信需求，因此每个候选均重新执行式~\eqref{eq:q3_transport_recalc}，按完整物理量评价。
+
+对$\mathcal T\in\mathcal C_T$，按式~\eqref{eq:q3_trajectory}重建爬升、巡航、下降和投送全过程轨迹，并由式~\eqref{eq:q3_sample_sites}--\eqref{eq:q3_event_coverage}得到通信事件集合$\mathcal E(\mathcal T)$。存在$\mathcal H_e=\varnothing$事件的结构直接剔除，其余候选进入内层联合排程。
+
+内层采用CP-SAT\cite{googlecpsat}求解离散时空调度，以$\mathcal L_{\rm cand}$表示候选中继架次集合。令$\zeta_\ell\in\{0,1\}$表示候选中继架次$\ell$是否启用，$x_{\ell j}$表示选择第$j$个候选悬停位置，$\mu_{\ell u}$、$\nu_{\ell\gamma}$分别表示指派机体$u$、组件$\gamma$，三者均为0--1变量。核心决策向量为
+\begin{equation}
+\boldsymbol v=
+\bigl(
+\{\theta_r\},
+\{\zeta_\ell,x_{\ell j},a_\ell,b_\ell,
+\mu_{\ell u},\nu_{\ell\gamma}\},
+\{q_{e\ell}\}
+\bigr).
+\label{eq:q3_cpsat_variables}
+\end{equation}
+此处$\ell\in\mathcal L_{\rm cand}$，启用的中继架次组成$\mathcal R_R$。位置与资源选择满足$\sum_jx_{\ell j}=\sum_u\mu_{\ell u}=\sum_\gamma\nu_{\ell\gamma}=\zeta_\ell$；覆盖变量$q_{e\ell}$把事件分配给满足空间覆盖和服务窗口要求的中继架次。运输错峰及货箱、资源约束由式~\eqref{eq:q3_shift_limits}给出，中继能量与资源占用由式~\eqref{eq:q3_relay_energy}、\eqref{eq:q3_resource_intervals}给出，事件覆盖由式~\eqref{eq:q3_event_coverage}给出。这样，固定运输结构后的通信保障、运输错峰和中继资源排程被写入同一个整数约束子问题。
+
+连续空间和时间决策通过候选位置与时间网格进入内层模型。四类物理阶段的通信需求按$\Delta t_{\mathrm{samp}}=10$ s采样，并在事件首末各加入$\delta_{\mathrm{guard}}=10$ s保护时间；运输后移量受硬时限和资源接续约束，搜索范围取3600 s。候选中继任务至多启用6个，悬停位置按DEM范围、离地高度、回传链路和往返能量筛选；选定运输结构对应的内层模型保留11个可用位置。粗筛与精修仅改变时间离散精度：
+\begin{equation}
+\begin{aligned}
+&\text{粗筛：}\quad
+\theta_r\in30\mathbb Z_{\ge0},\\
+&\text{精修：}\quad
+\theta_r\in\mathbb Z_{\ge0},\qquad
+a_\ell,b_\ell\in\mathbb Z,\\
+&0\le\theta_r\le\min\{\Theta_r^{\rm H},3600\},\qquad
+\sum_{\ell\in\mathcal L_{\rm cand}}\zeta_\ell\le6.
+\end{aligned}
+\label{eq:q3_coarse_fine}
+\end{equation}
+粗筛阶段比较不同运输结构的中继可行性与时效水平；较优候选保持相同物理约束和覆盖关系，以1 s粒度重新求解式~\eqref{eq:q3_time_objective}或式~\eqref{eq:q3_sortie_objective}。外层邻域负责调整运输结构，内层CP-SAT同时确定运输错峰、中继位置、服务时段和资源指派。
+
+图~\ref{fig:q3_candidate_coverage}给出11个候选悬停位置及其对12个需中继投送点的覆盖关系。候选点的离地高度均为300 m，并满足对G01的回传条件；$H_1$至$H_4$对应最终采用的四处悬停位置。不同位置覆盖的服务区呈互补关系，其中$S_{004}$的投送点仅能由$H_3$接入。联合排程进一步按全过程轨迹生成覆盖事件，并确定各位置的服务窗口。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{08_q3_final/06_候选位置投送点覆盖.pdf}
+\caption{候选悬停位置及其对需中继投送点的覆盖关系}\label{fig:q3_candidate_coverage}
+\end{figure}
+\FloatBarrier
+
+离散求解得到$(\mathcal T,\boldsymbol\theta,X_R)$后，重新使用未取整物理量计算
+\begin{equation}
+\bigl\{C_b,R_r,E_r,E_\ell^R,
+\mathrm{SOC}_r^{\rm back},
+\mathrm{SOC}_\ell^{R,\rm back}\bigr\},
+\label{eq:q3_physical_recalc}
+\end{equation}
+并检查运输机、电池、中继机和能源组件的实际占用区间。通信验证沿完整的爬升、巡航、下降和投送轨迹重新计算式~\eqref{eq:q3_bidirectional}，再按式~\eqref{eq:q3_time_coverage}检查全部直连失效区间的连续覆盖。通过运输物理、货箱时限、资源接续和全过程通信检验的方案进入$\mathcal C$，再按$(L,M,E,K_T,K_R)$进行非支配比较和方案选择。
+
+\FloatBarrier
+\subsection{联合调度方案与指标权衡}\label{sec:q3_results}
+\subsubsection{五指标权衡与执行方案选择}
+
+本文比较8组联合调度候选，各方案均通过独立的1 s通信检验和连续覆盖验证。表~\ref{tab:q3_alternatives}列出各方案指标，8组方案均满足硬时限且软迟到为零，即$L=0$。$S_H$表示最紧硬时限余量，用作执行余量参考；题目要求的五项指标为配送不及时度$L$、联合任务完成时间$M$、总能耗$E$、运输架次数$K_T$和中继架次数$K_R$。
+
+\begin{table}[!htbp]\centering
+\caption{联合方案的五指标及硬时限余量比较}\label{tab:q3_alternatives}
+\begingroup\setlength{\tabcolsep}{2.6pt}\small
+\begin{tabular*}{\modeltablewidth}{@{\extracolsep{\fill}}cccccc@{}}\toprule
+方案 & $M$/s & $E$/kWh & $K_T$ & $K_R$ & $S_H$/s\\\midrule
+\textbf{采用方案} & \textbf{7692.63} & \textbf{73.88591} & \textbf{23} & \textbf{4} & \textbf{182.01}\\
+极限时效方案 & 7692.63 & 73.88529 & 23 & 4 & 0.32\\
+高时限余量方案 & 7734.63 & 73.58406 & 23 & 4 & 427.57\\
+23架次节能方案 & 7786.63 & 72.91089 & 23 & 4 & 0.21\\
+19架次低能耗方案 & 8186.39 & 66.96239 & 19 & 4 & 62.66\\
+24架次快速方案 & 7720.34 & 74.12601 & 24 & 4 & 195.01\\
+24架次对照方案 & 7793.02 & 74.16207 & 24 & 4 & 138.01\\
+21运输/5中继方案 & 9129.52 & 68.12976 & 21 & 5 & 239.96\\
+\bottomrule\end{tabular*}\endgroup
+\end{table}
+
+图~\ref{fig:q3_tradeoff}(a)比较选定执行方案与三组代表方案的完成时间和总能耗。按五项原始指标判断，极限时效方案、高时限余量方案、23架次节能方案和19架次低能耗方案构成这8组候选中的非支配集合。极限时效方案与选定执行方案的$M,K_T,K_R$完全相同，总能耗低$0.000611$ kWh，但最紧硬时限余量为$0.320$ s。最终选取硬时限余量为$182.006$ s的方案执行，以约$0.611$ Wh能耗换取$181.686$ s硬时限余量，硬时限余量对比见图~\ref{fig:q3_tradeoff}(b)。该方案的核心指标为
+\begin{equation}
+\begin{aligned}
+&L=0,\qquad M=7692.631786\ {\rm s},\\
+&E=73.885905\ {\rm kWh},\qquad K_T=23,\quad K_R=4.
+\end{aligned}
+\label{eq:q3_selected_metrics}
+\end{equation}
+其中运输能耗为69.997340 kWh，中继能耗为3.888565 kWh。相对高时限余量方案，采用方案提前42.00 s完成，增加0.301847 kWh能耗，最小硬时限余量减少245.564 s。本文在全部货箱按时交付的条件下优先缩短联合完成时间，同时在同等完成时间的方案之间保留较大的交付余量。与19架次低能耗方案相比，选定执行方案多耗6.923512 kWh、增加4个运输架次，将联合完成时间提前493.757 s；新增能耗的99.6\%来自运输层，说明时效改善主要通过运输结构调整获得。19架次方案是这8组候选中运输架次数最少的方案，适合作为节能与减少出动次数的备选。
+
+第六章采用方案的完成时间为6221.69 s，对应不含通信保障约束的运输调度。加入全过程通信后，运输时序还须与中继位置、服务窗口及资源接续共同满足约束，因此本章对不同运输结构重新联合排程。采用方案对应的运输基准时间为7683.63 s，联合排程后增加9.00 s；不同候选的时间变化见表~\ref{tab:q3_joint_increment}。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{08_q3_final/01_五指标权衡.pdf}
+\caption{代表联合方案的完成时间、能耗与硬时限余量}\label{fig:q3_tradeoff}
+\end{figure}
+
+\FloatBarrier
+\subsubsection{运输--中继联合调度方案}
+
+选定执行方案共安排23个运输架次，A、B、C型分别承担7、8、8个架次。15个架次单点往返，7个架次依次访问两个服务区，另有T2依次访问S006、S011和S007三个服务区。表~\ref{tab:q3_transport_plan}给出各架次的四类物资箱数、访问顺序、执行资源和开始/返航时刻；表中01—15对应S001—S015，省略首尾O01，A01等缩写分别对应A-BAT-01等同型共享电池编号。四类物资合计为医疗16箱、饮水36箱、食品19箱、卫生9箱。粗体行T19为最后返航架次。准备开始时刻为装载等起飞前作业的起点，各货箱的具体架次归属和交付时刻见附录表~\ref{tab:app_q3_boxes}。
+
+\begingroup\setlength{\tabcolsep}{3pt}\small\renewcommand{\arraystretch}{0.90}
+\setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}
+\begin{longtable}{@{}ccccccc@{}}
+\caption{运输架次联合调度方案}\label{tab:q3_transport_plan}\\
+\toprule
+架次 & 机体/电池 & 访问顺序 & \makecell{医疗/饮水\\食品/卫生（箱）} & \makecell{准备开始\\/s} & \makecell{返航\\/s} & \makecell{能耗\\/kWh}\\\midrule\endfirsthead
+\caption[]{运输架次联合调度方案（续）}\\
+\toprule
+架次 & 机体/电池 & 访问顺序 & \makecell{医疗/饮水\\食品/卫生（箱）} & \makecell{准备开始\\/s} & \makecell{返航\\/s} & \makecell{能耗\\/kWh}\\\midrule\endhead
+T1 & U01/A01 & 13$\to$10 & 2/1/0/0 & 0.00 & 2070.15 & 2.287\\
+T2 & U02/A02 & 06$\to$11$\to$07 & 2/1/0/0 & 0.00 & 2617.75 & 2.840\\
+T3 & U07/C01 & 01 & 0/2/1/1 & 0.00 & 1362.17 & 2.207\\
+T4 & U03/A03 & 02 & 0/1/1/0 & 33.00 & 2036.74 & 3.019\\
+T5 & U05/B01 & 12 & 1/1/1/0 & 29.00 & 1951.74 & 2.752\\
+T6 & U06/B02 & 14 & 1/1/1/0 & 0.00 & 1869.76 & 2.140\\
+T7 & U04/A04 & 07$\to$05 & 0/1/1/0 & 245.00 & 2675.43 & 3.022\\
+T8 & U03/A05 & 13$\to$01 & 0/1/1/0 & 2037.74 & 3941.85 & 2.291\\
+T9 & U08/C02 & 06 & 1/2/1/1 & 0.00 & 1495.55 & 2.366\\
+T10 & U06/B03 & 01 & 2/1/0/0 & 2254.76 & 3463.86 & 1.074\\
+T11 & U07/C03 & 01 & 0/4/1/1 & 1363.17 & 2857.34 & 2.720\\
+T12 & U01/A06 & 10 & 0/1/1/0 & 2071.15 & 3726.02 & 2.022\\
+T13 & U08/C04 & 02 & 1/3/0/1 & 1496.55 & 3538.37 & 5.528\\
+T14 & U05/B04 & 07 & 0/1/1/0 & 1954.74 & 3531.02 & 1.701\\
+T15 & U07/C01 & 08 & 1/2/1/1 & 2858.34 & 5058.04 & 5.836\\
+T16 & U06/B02 & 03 & 1/1/1/0 & 3742.89 & 5823.42 & 2.780\\
+T17 & U08/C02 & 04 & 1/3/1/1 & 3564.37 & 5865.42 & 6.153\\
+T18 & U05/B01 & 09$\to$02 & 1/0/2/0 & 3814.10 & 5842.57 & 2.462\\
+\textbf{T19} & \textbf{U07/C03} & \textbf{03$\to$07} & \textbf{0/3/1/2} & \textbf{5065.04} & \textbf{7692.63} & \textbf{6.059}\\
+T20 & U06/B03 & 15 & 1/1/1/0 & 5860.42 & 7688.69 & 2.307\\
+T21 & U04/A01 & 01$\to$09 & 0/1/1/0 & 5607.80 & 7511.73 & 2.308\\
+T22 & U05/B04 & 05$\to$11 & 1/1/1/0 & 5859.57 & 7684.31 & 2.207\\
+T23 & U08/C04 & 05 & 0/3/0/1 & 5869.96 & 7615.15 & 3.915\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\Needspace{5\baselineskip}
+运输路线与通信需求共同决定各架次时刻。T19由C型机执行S003$\to$S007，返航时刻7692.63 s，决定联合完成时间；T20、T22、T23在任务后期与中继服务窗口衔接。运输路线确定后，中继层共启用4个架次，使用两架实体中继机和4套能源组件，具体方案见表~\ref{tab:q3_relay_plan}。
+
+\begin{table}[!htbp]\centering
+\caption{中继架次联合调度方案}\label{tab:q3_relay_plan}
+\begingroup\scriptsize
+\resizebox{\modeltablewidth}{!}{%
+\begin{tabular}{@{}cccccccccc@{}}\toprule
+架次/点 & 机体/组件 & 准备开始/s & 经度/$^\circ$E & 纬度/$^\circ$N & 悬停海拔/m & 建链完成/s & 服务结束/s & 返航/s & 能耗/kWh\\\midrule
+R01/H1 & R02/M06 & 202.86 & 109.271000 & 23.014400 & 635.93 & 770 & 3274 & 3657.59 & 0.971\\
+R02/H2 & R01/M05 & 380.80 & 109.202400 & 23.049500 & 773.51 & 1061 & 7130 & 7637.03 & 2.124\\
+R03/H3 & R02/M04 & 4061.88 & 109.248600 & 23.060300 & 565.13 & 4732 & 5168 & 5647.78 & 0.410\\
+R04/H4 & R02/M02 & 6141.63 & 109.192819 & 23.029419 & 614.22 & 6750 & 7262 & 7692.39 & 0.384\\
+\bottomrule\end{tabular}}
+\endgroup
+\end{table}
+
+H2承担1061--7130 s的长时服务，服务持续6069 s，是主要中继覆盖点；机体R02则依次执行H1、H3、H4三个中继架次。最后一个中继架次于7692.39 s返回O01，略早于T19返航，因此本方案的联合完成时间仍由运输侧决定。
+
+图~\ref{fig:q3_spatial}将运输航迹与中继布点叠加在30 m DEM地形上，橙色区段表示沿途的中继需求。右图对11个候选位置独立统计可接入的直连失效轨迹样本数，颜色越深、圆点越大，空间覆盖的样本越多；最终四处悬停点由覆盖关系与服务时序共同确定。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{08_q3_final/02_联合空间方案.pdf}
+\caption{运输路线、中继悬停位置与通信需求的空间联合方案}\label{fig:q3_spatial}
+\end{figure}
+
+\FloatBarrier
+\subsubsection{货箱交付与资源使用}
+
+80箱物资全部送达15个服务区，31箱硬时限物资无违约，49箱软期望物资无迟到。最后一箱于7402.28 s完成交付；最紧硬时限货箱S015-MED-01于7017.99 s交付，距7200 s截止尚余182.01 s；最紧软期望货箱S001-WAT-04于3599.53 s交付，距3600 s期望时刻尚余0.47 s。逐箱结果已列于附录表~\ref{tab:app_q3_boxes}，按服务区汇总的首末箱时刻另见附录表~\ref{tab:app_q3_service_summary}。
+
+运输侧实际使用8架无人机和14块电池，中继侧使用2架无人机和4套能源组件。运输无人机与中继无人机的完整任务接续见附录表~\ref{tab:app_q3_uav_sequence}，中继组件的返航SOC、机体释放和能源组件充满时刻见附录表~\ref{tab:app_q3_relay_resource}。货箱、能量、资源占用和通信约束在第~\ref{sec:q3_validation}节统一回代核验。
+
+资源接续中，U08完成T17后改用已充满的C-BAT-04执行T23；A-BAT-01先由U01执行T1，再由U04执行T21，实现同型机之间的电池复用。中继机R02完成H1服务后，经返航与300 s周转继续执行H3、H4，并在三个架次间更换能源组件。运输最低返航SOC为23.09\%，中继最低返航SOC为33.64\%，各资源占用区间均无重叠冲突。
+
+图~\ref{fig:q3_resources}给出运输与中继任务的接续关系。中继机占用区间计入返航后的300 s周转，全程占用峰值为2架；服务数量曲线则对应实际悬停窗口。运输与中继最后返航时刻分别为7692.63 s和7692.39 s。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{08_q3_final/03_调度与资源.pdf}
+\caption{运输--中继联合调度时序与中继资源占用}\label{fig:q3_resources}
+\end{figure}
+
+\FloatBarrier
+\subsubsection{运输全过程的通信保障}
+
+通信检查覆盖23个运输架次从离地到返回O01的爬升、巡航、下降和投送全过程。直连失效时由有效中继服务窗口接续；1 s重采样中的13683个直连失效样本均获得覆盖，样本统计与连续区间检验见第~\ref{sec:q3_validation}节。四个中继架次分别承担4155、8743、424和361个失效样本，其中H2承担8743个，是主要保障点。
+
+图~\ref{fig:q3_communication}上图给出23个架次的通信方式切换，下图展开T19沿S003$\to$S007的链路余量。直连余量低于零时，由服务窗口内且回传可用的中继接续；底部色带对应保障方式和飞行阶段。连续时间上的覆盖性另在第~\ref{sec:q3_validation}节按完整物理阶段独立检验。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{08_q3_final/04_全过程通信.pdf}
+\caption{各运输架次全过程通信状态与典型架次链路余量}\label{fig:q3_communication}
+\end{figure}
+
+\FloatBarrier
+\subsection{模型与求解结果验证}\label{sec:q3_validation}
+\subsubsection{物理量与资源时序回算}
+
+对第~\ref{sec:q3_results}节的选定执行方案重新读取原始货箱、运输架次和中继架次，按未取整物理量计算交付时刻、逐段能耗、返航SOC及资源占用区间。运输侧沿用第六章的时间与能量模型，中继侧重新计算飞抵、建链、悬停服务、返航和周转过程。主要约束回代结果见表~\ref{tab:q3_validation}。
+
+\begin{table}[H]
+\centering
+\caption{问题三选定执行方案的约束回代结果}\label{tab:q3_validation}
+\begingroup\setlength{\tabcolsep}{3pt}\small
+\begin{tabular*}{\modeltablewidth}{@{\extracolsep{\fill}}ccc@{}}
+\toprule
+检验项目 & 回算结果 & 边界或余量 \\\midrule
+货箱唯一交付与归属 & 80箱各一次 & 错区0箱 \\
+硬时限 & 31箱，违约0箱 & 最小余量182.006 s \\
+软期望送达 & 49箱，迟到0箱 & $L=0$ \\
+运输/中继能耗 & 69.997340 / 3.888565 kWh & 合计73.885905 kWh \\
+运输/中继最低返航SOC & 23.089\% / 33.640\% & 均高于20\% \\
+运输机/共享电池占用冲突 & 0 / 0 & 8架 / 14块 \\
+中继机/能源组件占用冲突 & 0 / 0 & 峰值2/2架、3/6套 \\
+联合完成时间 & 7692.631786 s & 取运输与中继最晚返航 \\
+\bottomrule
+\end{tabular*}
+\endgroup
+\end{table}
+
+最后返回O01的运输架次为T19，时刻为7692.631786 s；最后返回的中继架次为R04，时刻为7692.388429 s，故$M=7692.631786$ s。运输与中继能耗之和为73.885905 kWh，与表~\ref{tab:q3_alternatives}一致。独立重建运输轨迹后，阶段累计时间与调度结果的最大差为$1.82\times10^{-12}$ s。
+
+\subsubsection{离散覆盖事件的连续通信检验}
+
+10 s事件网格用于构造内层整数排程，最终通信可行性由1 s重采样和连续区间检查独立验证。23个运输架次按1 s间隔重建三维轨迹并补入阶段端点，共得到35175个样本，其中21492个满足G01直连，13683个直连失效样本全部由有效中继窗口覆盖，未覆盖样本为0。
+
+随后按完整物理阶段检查连续覆盖。爬升、巡航、下降和投送共形成197个轨迹阶段，经距离边界、DEM像元穿越和链路门限细分后完成538次区间判定；4个中继悬停点到G01的回传链路均满足门限，未决区间为0。由此，式~\eqref{eq:q3_time_coverage}在本文采用的DEM与传播模型下对完整轨迹成立。
+
+\subsubsection{固定结构最优性与换序邻域检验}
+
+固定23条运输路线、资源先后关系和11个候选悬停位置后，内层按式~\eqref{eq:q3_time_objective}采用1 s运输错峰、整数秒服务窗口及10 s覆盖事件加前后10 s保护时间求解。CP-SAT返回的目标值与下界同为$769343892$，固定运输结构下的离散排程达到最优；正文指标统一采用未取整的物理回算值。
+
+外层20批搜索共评估120个通过运输预筛的候选，并对关键23架次结构检查220个单步换序邻域。表~\ref{tab:q3_joint_increment}列出部分已验证联合候选的运输基准时间、联合完成时间及二者差值。运输基准时间取各候选加入中继排程前的最晚返航时刻；增量包含联合排程中的运输后移及中继返航影响。
+
+\begin{table}[!htbp]\centering
+\caption{代表候选加入中继排程前后的完成时间}\label{tab:q3_joint_increment}
+\begin{tabular*}{\modeltablewidth}{@{\extracolsep{\fill}}cccc@{}}
+\toprule
+方案 & \makecell{运输基准\\/s} & \makecell{联合完成\\/s} & \makecell{时间增量\\/s}\\\midrule
+\textbf{采用方案} & \textbf{7683.63} & \textbf{7692.63} & \textbf{9.00}\\
+高时限余量方案 & 7683.63 & 7734.63 & 51.00\\
+24架次快速方案 & 7553.02 & 7720.34 & 167.32\\
+24架次对照方案 & 7553.02 & 7793.02 & 240.00\\
+19架次低能耗方案 & 8105.57 & 8186.39 & 80.82\\
+\bottomrule\end{tabular*}
+\end{table}
+
+24架次快速方案的运输基准时间比采用方案早130.62 s，联合完成时间却晚27.71 s，说明运输侧更早返航不一定带来更早的联合完成时间。采用方案与高时限余量方案的箱组和机型一致，T22的访问顺序由S011$\to$S005调整为S005$\to$S011。两者运输基准时间相同，换序并重新联合排程后，完成时间增量由51 s降为9 s。该9 s是采用方案相对其运输基准的增量，占0.117\%。
+
+固定运输结构的内层最优性对应上述候选位置、时间网格和覆盖事件约束；220个单步换序邻域未产生更早完成的已验证方案。物理回算与连续通信检验确认了第~\ref{sec:q3_results}节方案在所用DEM与传播模型下的可行性，该联合调度结果作为问题四任务分区与组内资源配置的输入。

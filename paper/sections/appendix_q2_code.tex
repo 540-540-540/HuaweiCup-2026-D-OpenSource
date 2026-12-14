@@ -1,0 +1,28 @@
+\appendixpart{问题二：核心程序}
+表~\ref{tab:app_q2_code_files}列出问题二的程序文件。下列摘录依次给出航段评价、逐箱时间、资源排程、邻域变换和模拟退火搜索；评分函数与可行性判断由同一文件中的\texttt{score\_of}和\texttt{feasible}提供。
+
+\begin{table}[H]
+\centering
+\caption{问题二程序文件及内容}\label{tab:app_q2_code_files}
+\begin{tabularx}{\modeltablewidth}{@{}p{210pt}X@{}}
+\toprule 文件 & 内容\\\midrule
+\texttt{model.py} & 逐箱交付口径、航段评价、无人机与电池资源排程\\
+\texttt{search.py} & LNS 邻域结构、候选变换与模拟退火搜索\\
+\texttt{optimize\_energy.py} & 时间--能耗标量化与 $\varepsilon$-约束节能搜索\\
+\texttt{sweep\_weights.py} & 架次数边界及不同目标偏好的多方向扫描\\
+\texttt{verify\_saved\_schedules.py} & 从原始数据独立重放并核验全部候选\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\appendixprogram{程序 B.4：逐段时间、能耗与逐箱交付时刻计算}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=71,lastline=139]{../code/Q2/code/model.py}
+
+\appendixprogram{程序 B.5：无人机--电池最早可用资源排程}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=170,lastline=218]{../code/Q2/code/model.py}
+
+\appendixprogram{程序 B.6：LNS 邻域结构变换}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=79,lastline=165]{../code/Q2/code/search.py}
+
+\appendixprogram{程序 B.7：模拟退火搜索与候选档案维护}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=81,lastline=135]{../code/Q2/code/optimize_energy.py}

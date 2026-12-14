@@ -1,0 +1,581 @@
+\section{问题四：救援任务分区与资源配置}\label{sec:q4}
+
+\subsection{任务分区与资源配置模型}\label{sec:q4_model}
+
+问题四沿用问题三的23个运输架次和4个中继架次，保持货箱组批、访问顺序、通信保障关系及任务时序不变。将服务区划分为$K\in\{2,3\}$个任务组，各组独立配置运输机、电池、中继机和能源组件，组间资源不可调配。优化目标是兼顾运输工作量均衡与新增资源缺口。
+
+设服务区集合为$\mathcal S=\{1,\ldots,15\}$，运输与中继架次集合分别为$\mathcal R_T$、$\mathcal R_R$。$\mathcal S_r$为运输架次$r$访问的服务区集合，$\mathcal G_\ell$为中继架次$\ell$保障的运输架次集合。二元变量$x_{ik}$、$y_{rk}$和$z_{\ell k}$分别表示服务区$i$、运输架次$r$和中继架次$\ell$是否归入任务组$k$，合记为$X_4$。
+
+以$\mathrm{Bal}(X_4)$衡量组间运输工作量差异，以$G(X_4)$统计各类资源超出现有库存的总件数。记$N_{k,m}^{U}$、$N_{k,m}^{B}$为组$k$的$m$型运输机与电池需求，$N_k^{R}$、$N_k^{M}$为中继机与组件需求，完整模型为
+\begin{equation}
+\begin{aligned}
+&\min_{X_4}\quad\boldsymbol Z_4=\left(\mathrm{Bal}(X_4),\,G(X_4)\right)\\[3pt]
+&\mathrm{s.t.}\quad\left\{\begin{aligned}
+&\sum_{k=1}^{K}x_{ik}=1,\qquad \sum_{i\in\mathcal S}x_{ik}\ge1,\\
+&y_{rk}=x_{ik},\qquad i\in\mathcal S_r,\\
+&z_{\ell k}\ge y_{rk},\qquad r\in\mathcal G_\ell,\\
+&z_{\ell k}\le\sum_{r\in\mathcal G_\ell}y_{rk},\\
+&N_{k,m}^{U}=\max_t\sum_{r\in\mathcal R_{T,m}}y_{rk}\mathbf1(t\in I_r^{U}),\\
+&N_{k,m}^{B}=\max_t\sum_{r\in\mathcal R_{T,m}}y_{rk}\mathbf1(t\in I_r^{B}),\\
+&N_k^{R}=\max_t\sum_{\ell\in\mathcal R_R}z_{\ell k}\mathbf1(t\in I_\ell^{R}),\\
+&N_k^{M}=\max_t\sum_{\ell\in\mathcal R_R}z_{\ell k}\mathbf1(t\in I_\ell^{M}),\\
+&x_{ik},y_{rk},z_{\ell k}\in\{0,1\},\qquad K\in\{2,3\}.
+\end{aligned}\right.
+\end{aligned}
+\label{eq:q4_master}
+\end{equation}
+式中，$i\in\mathcal S$、$r\in\mathcal R_T$、$\ell\in\mathcal R_R$、$k=1,\ldots,K$、$m\in\{A,B,C\}$；$\mathcal R_{T,m}$为$m$型运输架次集合，$I_r^U,I_r^B,I_\ell^R,I_\ell^M$为既定排程中四类资源的占用区间，$\mathbf1(\cdot)$为示性函数。模型要求每个服务区恰归入一个非空组，同一运输架次访问的服务区同组；各组完整继承保障本组运输任务的中继架次，并按占用峰值配置可周转资源。各项指标与占用区间定义如下。
+
+沿用问题二的记号，运输架次$r$的作业时长为$\Delta_r=R_r-s_r$；货箱数$n_r$与起飞载荷$q_{r0}$分别表示该架次的运输箱数和总质量。则任务组$k$的三类运输工作量为
+\begin{equation}
+D_k=\sum_{r\in\mathcal R_T}\Delta_r y_{rk},\qquad
+B_k=\sum_{r\in\mathcal R_T}n_r y_{rk},\qquad
+W_k=\sum_{r\in\mathcal R_T}q_{r0} y_{rk}.
+\label{eq:q4_workload}
+\end{equation}
+记$\boldsymbol D=(D_1,\ldots,D_K)$、$\boldsymbol B=(B_1,\ldots,B_K)$、$\boldsymbol W=(W_1,\ldots,W_K)$。对任意正向量$\boldsymbol a=(a_1,\ldots,a_K)$，定义组间变异系数
+\begin{equation}
+\operatorname{CV}(\boldsymbol a)
+=
+\frac{
+\sqrt{\frac1K\sum_{k=1}^{K}(a_k-\bar a)^2}
+}{\bar a},
+\qquad
+\bar a=\frac1K\sum_{k=1}^{K}a_k .
+\label{eq:q4_cv}
+\end{equation}
+综合均衡度取三项变异系数的均值：
+\begin{equation}
+\mathrm{Bal}(X_4)
+=
+\frac13\left[
+\operatorname{CV}(\boldsymbol D)
++\operatorname{CV}(\boldsymbol B)
++\operatorname{CV}(\boldsymbol W)
+\right].
+\label{eq:q4_balance}
+\end{equation}
+$\mathrm{Bal}$越小，表示各任务组承担的运输工作量越接近。中继任务由问题三既定运输轨迹的通信需求派生，其对分组后资源需求的影响由独立资源核算体现。
+
+固定问题三的任务时序后，同型资源可在同一任务组内串行复用。运输架次$r$的机体和电池占用区间分别记为
+\begin{equation}
+I_r^{U}=[s_r,R_r),\qquad
+I_r^{B}=[s_r,F_r),
+\label{eq:q4_transport_intervals}
+\end{equation}
+其中$F_r$为所用电池重新充满的时刻。以下$\mathbf1(\cdot)$表示条件成立时取1、否则取0的示性函数。中继架次$\ell$的机体和能源组件占用区间沿用问题三的资源时序，分别记为
+\begin{equation}
+I_\ell^{R}=[s_\ell^R,U_\ell^R),
+\qquad
+I_\ell^{M}=[s_\ell^R,F_\ell^R),
+\label{eq:q4_relay_intervals}
+\end{equation}
+此处$I_\ell^R=\mathcal J_\ell^U$、$I_\ell^M=\mathcal J_\ell^C$；$s_\ell^R,U_\ell^R,F_\ell^R$分别为问题三中该中继架次的准备开始、机体释放和能源组件充满时刻。设$\mathcal R_{T,m}=\{r\in\mathcal R_T:g_r=m\}$，$m\in\{A,B,C\}$，则各组最少资源需求定义为
+\begin{equation}
+\begin{aligned}
+N_{k,m}^{U}
+&=\max_t\sum_{r\in\mathcal R_{T,m}}
+y_{rk}\mathbf1(t\in I_r^{U}),\\
+N_{k,m}^{B}
+&=\max_t\sum_{r\in\mathcal R_{T,m}}
+y_{rk}\mathbf1(t\in I_r^{B}),\\
+N_k^{R}
+&=\max_t\sum_{\ell\in\mathcal R_R}
+z_{\ell k}\mathbf1(t\in I_\ell^{R}),\\
+N_k^{M}
+&=\max_t\sum_{\ell\in\mathcal R_R}
+z_{\ell k}\mathbf1(t\in I_\ell^{M}).
+\end{aligned}
+\label{eq:q4_peak_resource}
+\end{equation}
+
+各任务组独立执行，因而总配置需求为逐组需求之和：
+\begin{equation}
+N_m^{U}=\sum_{k=1}^{K}N_{k,m}^{U},\qquad
+N_m^{B}=\sum_{k=1}^{K}N_{k,m}^{B},\qquad
+N^{R}=\sum_{k=1}^{K}N_k^{R},\qquad
+N^{M}=\sum_{k=1}^{K}N_k^{M}.
+\label{eq:q4_total_resource}
+\end{equation}
+记现有库存为$\bar N_m^{U},\bar N_m^{B},\bar N^{R},\bar N^{M}$。以$(x)^+=\max(x,0)$表示取正部，按类别核算缺口和冗余：
+\begin{equation}
+\begin{aligned}
+G(X_4)&=
+\sum_{m\in\{A,B,C\}}
+\left[(N_m^{U}-\bar N_m^{U})^+
++(N_m^{B}-\bar N_m^{B})^+\right]\\
+&+(N^{R}-\bar N^{R})^+
++(N^{M}-\bar N^{M})^+,\\
+R(X_4)&=
+\sum_{m\in\{A,B,C\}}
+\left[(\bar N_m^{U}-N_m^{U})^+
++(\bar N_m^{B}-N_m^{B})^+\right]\\
+&+(\bar N^{R}-N^{R})^+
++(\bar N^{M}-N^{M})^+ .
+\end{aligned}
+\label{eq:q4_gap_redundancy}
+\end{equation}
+$G$表示按资源件数统计的配置缺口，$R$表示现有库存相对配置需求的资源冗余。总配置规模为
+\begin{equation}
+C_{\rm res}(X_4)
+=
+\sum_{m\in\{A,B,C\}}(N_m^{U}+N_m^{B})+N^{R}+N^{M}.
+\label{eq:q4_resource_scale}
+\end{equation}
+
+式~\eqref{eq:q4_master}以工作量均衡度与新增资源缺口为决策目标，同时报告配置规模$C_{\rm res}$和库存冗余$R$。三个资源数量指标满足恒等式$C_{\rm res}=30+G-R$，其中30为现有库存总件数；以$N,\bar N$表示任一类资源的需求和库存，该式由逐类关系$N=\bar N+(N-\bar N)^+-(\bar N-N)^+$求和得到。因此，给定$G$和$R$即可确定配置规模。后续枚举中$R$仅取0、1、2，方案筛选采用$(\mathrm{Bal},G)$两目标偏序，并结合$C_{\rm res}$与$R$比较配置差异。
+
+\FloatBarrier
+\subsection{模型推导与求解}\label{sec:q4_solver}
+
+模型~\eqref{eq:q4_master}的离散决策集中在任务组归属，运输和中继时序均由问题三固定。图~\ref{fig:q4_flow}给出求解流程：将同架次访问约束转为原子任务簇，枚举这些簇的分组方式；对每个分区汇总工作量，并扫描资源占用区间计算峰值并发，最后筛选非支配方案。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{09_q4_review/00_问题四求解流程_定稿.pdf}
+\caption{问题四的任务分区与资源配置求解流程}\label{fig:q4_flow}
+\end{figure}
+
+\subsubsection{任务耦合闭包与原子任务簇}
+
+由式~\eqref{eq:q4_master}，同一运输架次访问的全部服务区具有相同的组别变量。以服务区为顶点，记关联图及其边集为$\mathcal G_S,\mathcal E_S$；若$i,j$同时出现在某一运输架次中，则建立无向边：
+\begin{equation}
+\mathcal G_S=(\mathcal S,\mathcal E_S),\qquad
+(i,j)\in\mathcal E_S
+\Longleftrightarrow
+\exists r\in\mathcal R_T:\ i,j\in\mathcal S_r .
+\label{eq:q4_coupling_graph}
+\end{equation}
+设$i$与$j$在$\mathcal G_S$中由路径$i=v_0,v_1,\ldots,v_h=j$相连。相邻顶点均满足同组约束，逐边代入即可得到
+\begin{equation}
+x_{ik}=x_{v_1k}=\cdots=x_{jk},
+\qquad k=1,\ldots,K.
+\label{eq:q4_path_equal}
+\end{equation}
+因此每个连通分量整体属于同一任务组；不同连通分量之间没有运输架次产生的同组等式。连通分量正好构成分区的最小独立单元。
+
+将问题三的多服务区架次代入式~\eqref{eq:q4_coupling_graph}，得到7个原子任务簇：
+\begin{equation}
+\begin{aligned}
+C_1&=\{\mathrm{S001,S002,S009,S010,S013}\},\\
+C_2&=\{\mathrm{S003,S005,S006,S007,S011}\},\\
+C_3&=\{\mathrm{S004}\},\qquad
+C_4=\{\mathrm{S008}\},\\
+C_5&=\{\mathrm{S012}\},\qquad
+C_6=\{\mathrm{S014}\},\qquad
+C_7=\{\mathrm{S015}\}.
+\end{aligned}
+\label{eq:q4_actual_components}
+\end{equation}
+后续分区空间由$C_1,\ldots,C_7$的组别归属完全决定。
+
+\subsubsection{组间均衡指标的等价化简}
+
+对作业时长、货箱数或货物质量中的任一工作量维度，记各组取值为$\boldsymbol a=(a_1,\ldots,a_K)$，总量$A=\sum_ka_k$。问题三任务保持不变，因此在固定$K$下$A$与分区无关，且$\bar a=A/K$。由式~\eqref{eq:q4_cv}可得
+\begin{equation}
+\begin{aligned}
+\operatorname{CV}^2(\boldsymbol a)
+&=
+\frac{\frac1K\sum_{k=1}^{K}(a_k-A/K)^2}{(A/K)^2}\\
+&=
+\frac{K\sum_{k=1}^{K}a_k^2}{A^2}-1.
+\end{aligned}
+\label{eq:q4_cv_square}
+\end{equation}
+对固定的$K$和$A$，$\operatorname{CV}(\boldsymbol a)$随$\sum_ka_k^2$单调增加。因此每个工作量维度上
+\begin{equation}
+\min\operatorname{CV}(\boldsymbol a)
+\quad\Longleftrightarrow\quad
+\min\sum_{k=1}^{K}a_k^2 .
+\label{eq:q4_balance_equiv}
+\end{equation}
+均衡指标随工作量向少数组集中而增大；三项CV再取均值，使作业时间、交付单元数量和运输质量共同进入分区评价。
+
+\subsubsection{峰值并发与最少资源需求}
+
+同型资源的配置可转化为区间划分问题，其最少数量等于最大区间重叠数\cite{wayne}。考虑某任务组内一种可周转资源，其$n$个任务占用区间记为$I_i=[a_i^{\rm occ},b_i^{\rm occ})$，$i=1,\ldots,n$，两端分别为占用开始和释放时刻。定义最大并发量
+\begin{equation}
+\omega
+=
+\max_t\sum_{i=1}^{n}\mathbf1(t\in I_i).
+\label{eq:q4_overlap}
+\end{equation}
+达到最大重叠的时刻有$\omega$个任务同时占用资源。记该类资源的最少配置数为$N_{\min}$，则任何可执行配置均满足
+\begin{equation}
+N_{\min}\ge\omega.
+\label{eq:q4_overlap_lower}
+\end{equation}
+将任务按占用开始时刻排序，每个新任务分配给已经释放的任一同型资源。若需要第$\omega+1$件资源，则该任务开始时已有$\omega$个区间尚未结束，形成$\omega+1$重叠，与式~\eqref{eq:q4_overlap}矛盾。因此
+\begin{equation}
+N_{\min}
+=
+\max_t\sum_{i=1}^{n}\mathbf1(t\in I_i).
+\label{eq:q4_peak_exact}
+\end{equation}
+式~\eqref{eq:q4_peak_resource}给出的即是固定任务时序下各组同型资源的最少配置量。
+
+计算时将每个半开区间$[a_i^{\rm occ},b_i^{\rm occ})$转换为两个事件$(a_i^{\rm occ},+1)$和$(b_i^{\rm occ},-1)$。按时间排序，同一时刻先处理结束事件，再处理开始事件。若第$j$个事件的增量为$\Delta_j$，记处理完前$j$个事件后的在用资源数为$h_j$，则递推
+\begin{equation}
+h_j=h_{j-1}+\Delta_j,\qquad h_0=0,
+\label{eq:q4_sweep}
+\end{equation}
+则$\max_jh_j=\omega$。由此可直接从问题三既定时间表得到运输机、电池、中继机和能源组件的逐组最少数量。
+
+\subsubsection{中继保障继承与组内资源核算}
+
+中继架次的跨组复制由问题三既定的通信保障关系决定。对任意$\ell\in\mathcal R_R$，式~\eqref{eq:q4_master}等价于
+\begin{equation}
+z_{\ell k}
+=
+\mathbf1\!\left(
+\sum_{r\in\mathcal G_\ell}y_{rk}\ge1
+\right).
+\label{eq:q4_relay_or}
+\end{equation}
+当$\mathcal G_\ell$中的运输架次分属多个任务组时，同一中继架次在这些组内分别出现。资源核算保留问题三完整的机体占用区间$I_\ell^R$和组件占用区间$I_\ell^M$，从而保持既定飞抵、建链、悬停、返航与充电过程不变。
+
+因此，一个候选分区$X_4$的资源计算按
+\begin{equation}
+\{x_{ik}\}
+\longrightarrow
+\{y_{rk},z_{\ell k}\}
+\longrightarrow
+\{I_r^U,I_r^B,I_\ell^R,I_\ell^M\}
+\longrightarrow
+\{N_{k,m}^{U},N_{k,m}^{B},N_k^{R},N_k^{M}\}
+\label{eq:q4_resource_chain}
+\end{equation}
+逐层完成。组间资源不共享，最后按式~\eqref{eq:q4_total_resource}求和，再由式~\eqref{eq:q4_gap_redundancy}得到缺口与冗余。
+
+\subsubsection{完全枚举、非支配筛选与膝点选择}
+
+设原子任务簇数量为$q$。将$q$个原子任务簇划分为$K$个无标签非空组的数量为第二类Stirling数
+\begin{equation}
+S(q,K)
+=
+\frac1{K!}
+\sum_{j=0}^{K}
+(-1)^{K-j}\binom Kj j^q .
+\label{eq:q4_stirling}
+\end{equation}
+代入$q=7$：
+\begin{equation}
+S(7,2)=63,\qquad
+S(7,3)=301.
+\label{eq:q4_partition_count}
+\end{equation}
+这里已经同时排除空组和任务组编号置换造成的重复，因此只需评价364个不同分区。记$\Omega_K$为划分成$K$组时的全部合法分区集合，$\boldsymbol N$为各类资源需求组成的向量。对每个$X_4$，依次计算
+\begin{equation}
+X_4
+\longmapsto
+(\boldsymbol D,\boldsymbol B,\boldsymbol W)
+\longmapsto
+\mathrm{Bal}
+\longmapsto
+\boldsymbol N
+\longmapsto
+(G,R,C_{\rm res}).
+\label{eq:q4_eval_chain}
+\end{equation}
+
+若两个可行分区$X,Y$满足
+\begin{equation}
+\mathrm{Bal}(X)\le\mathrm{Bal}(Y),\qquad
+G(X)\le G(Y),
+\label{eq:q4_dominate}
+\end{equation}
+且至少一个不等式严格成立，则$X$支配$Y$。对$\Omega_K$中的全部候选进行支配筛选，得到非支配指标点集$\mathcal P_K$，其中$\operatorname{ND}$表示去除受支配点：
+\begin{equation}
+\mathcal P_K
+=
+\operatorname{ND}
+\left\{
+\big(G(X),\mathrm{Bal}(X)\big):
+X\in\Omega_K
+\right\}.
+\label{eq:q4_pareto}
+\end{equation}
+枚举结果的前沿包含非支撑点：对$K=2$，$G=4,5,7$的三个非支配点均高于前沿的下凸包；$K=3$也有六个此类点。在线性加权目标$\lambda\mathrm{Bal}+G$中，$\lambda>0$为均衡度权重。加权求解会遗漏这些折中方案，因此直接保留完整非支配前沿。
+
+在$\mathcal P_K$中分别取$G$最小的资源端和$\mathrm{Bal}$最小的均衡端。将前沿按$G$递增排序为$(G_j,\mathrm{Bal}_j)$，定义相邻点的单位缺口均衡改善率
+\begin{equation}
+\eta_j
+=
+\frac{\mathrm{Bal}_{j-1}-\mathrm{Bal}_{j}}
+{G_j-G_{j-1}},
+\label{eq:q4_marginal}
+\end{equation}
+$\eta_j$表示每增加一件资源缺口所获得的均衡改善。本文将$\eta_j$最大的一段所对应的终点定义为膝点，即按单位新增资源的均衡改善率选取的折中点。该判据按实际缺口增量折算，适用于前沿点间距不等的情况。
+
+\FloatBarrier
+\subsection{任务分区与资源配置结果}\label{sec:q4_results}
+
+\subsubsection{不可分割任务簇与均衡分区}
+
+7个原子任务簇的运输工作量见表~\ref{tab:q4_clusters}，各簇作业时长按整秒汇总后用于均衡度计算。$C_1$和$C_2$分别承担32箱和28箱物资，其余5个簇均对应单个服务区。
+
+\begin{table}[!htbp]
+\centering
+\caption{不可分割任务簇及运输工作量}\label{tab:q4_clusters}
+\begingroup\small\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+任务簇 & 服务区 & 箱数 & 质量/kg & 作业时长/s & 架次\\
+\midrule
+$C_1$ & \makecell[c]{S001,S002,S009,\\S010,S013} & 32 & 310 & 17673 & 10\\
+$C_2$ & \makecell[c]{S003,S005,S006,\\S007,S011} & 28 & 269 & 16398 & 8\\
+$C_3$ & S004 & 6 & 59 & 2301 & 1\\
+$C_4$ & S008 & 5 & 45 & 2200 & 1\\
+$C_5$ & S012 & 3 & 25 & 1923 & 1\\
+$C_6$ & S014 & 3 & 25 & 1870 & 1\\
+$C_7$ & S015 & 3 & 25 & 1828 & 1\\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+在均衡度最小的两组方案中，
+\begin{equation}
+\{C_1,C_4,C_5\}\mid\{C_2,C_3,C_6,C_7\},
+\label{eq:q4_k2_partition}
+\end{equation}
+按$(B_k,W_k,D_k)$的顺序，两组工作量分别为
+\begin{equation}
+(40,380,21796),\qquad
+(40,378,22397),
+\label{eq:q4_k2_workload}
+\end{equation}
+对应$\mathrm{Bal}=0.005413$。货箱数恰为40/40，质量相差2 kg，三项工作量均接近均分。
+
+三组方案的均衡端为
+\begin{equation}
+\{C_1\}\mid\{C_2\}\mid\{C_3,C_4,C_5,C_6,C_7\},
+\label{eq:q4_k3_partition}
+\end{equation}
+按同一顺序，三组工作量为
+\begin{equation}
+(32,310,17673),\qquad
+(28,269,16398),\qquad
+(20,179,10122),
+\label{eq:q4_k3_workload}
+\end{equation}
+得到$\mathrm{Bal}=0.209223$。$C_1$、$C_2$两个大簇不可拆分，三组方案因此仍有较大的组间工作量差异。图~\ref{fig:q4_hex}给出七个任务簇的货箱与运输工作量构成，$C_1$和$C_2$合计承担60箱物资。图~\ref{fig:q4_dem}显示两种均衡分区的服务区归属，连接同架次访问服务区的线段对应不可拆分关系。图~\ref{fig:q4_balance}对比各组的箱数、质量和作业时长，虚线表示相应分组数下的均分值。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{09_q4_final/01_任务簇蜂窝与工作量.pdf}
+\caption{七个原子任务簇的货箱构成与运输工作量}\label{fig:q4_hex}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{09_q4_final/02_DEM任务分区.pdf}
+\caption{两组与三组均衡方案的服务区归属及同架次关联}\label{fig:q4_dem}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{09_q4_final/03_组间工作量均衡.pdf}
+\caption{两种分组数下的货箱数、质量与作业时长对比}\label{fig:q4_balance}
+\end{figure}
+\FloatBarrier
+
+\subsubsection{独立资源配置与资源缺口}
+
+将运输机、电池、中继机和能源组件依次排列，库存向量为$\bar{\boldsymbol N}=(4,2,2;\ 6,4,4;\ 2;\ 6)$，前两组分量均按A/B/C型排序。表~\ref{tab:q4_resource_config}给出各任务组的最少配置数；同一分组数下逐列求和得到总需求$\boldsymbol N$，再逐类扣除库存并取正值得到缺口向量$\boldsymbol G=(\boldsymbol N-\bar{\boldsymbol N})^+$。
+
+\begin{table}[!htbp]
+\centering
+\caption{两组与三组均衡分区的独立资源配置}\label{tab:q4_resource_config}
+\begingroup\scriptsize
+\resizebox{\modeltablewidth}{!}{%
+\begin{tabular}{@{}ccccccccccc@{}}
+\toprule
+$K$ & 任务组 & 服务区 & A机 & B机 & C机 & A电池 & B电池 & C电池 & 中继机 & 组件\\
+\midrule
+2 & 1 & \makecell[c]{S001,S002,S008,S009,\\S010,S012,S013} & 2 & 1 & 2 & 4 & 2 & 3 & 2 & 2\\
+2 & 2 & \makecell[c]{S003,S004,S005,S006,\\S007,S011,S014,S015} & 2 & 2 & 2 & 2 & 3 & 3 & 2 & 3\\
+\midrule
+3 & 1 & S001,S002,S009,S010,S013 & 2 & 1 & 2 & 4 & 2 & 3 & 2 & 2\\
+3 & 2 & S003,S005,S006,S007,S011 & 2 & 1 & 2 & 2 & 2 & 2 & 2 & 2\\
+3 & 3 & S004,S008,S012,S014,S015 & 0 & 2 & 2 & 0 & 2 & 2 & 2 & 3\\
+\bottomrule
+\end{tabular}}
+\endgroup
+\end{table}
+
+以括号上标$(K)$标记均衡端方案的分组数。两组方案的总需求和缺口向量分别为
+\begin{equation}
+\begin{aligned}
+\boldsymbol N^{(2)}
+&=(4,3,4;\ 6,5,6;\ 4;\ 5),\\
+\boldsymbol G^{(2)}
+&=(0,1,2;\ 0,1,2;\ 2;\ 0),
+\qquad G^{(2)}=8,
+\end{aligned}
+\label{eq:q4_k2_gap}
+\end{equation}
+对照库存，两组均衡方案需增购B型运输机1架、C型运输机2架、B型电池1组、C型电池2组和中继无人机2架，共8件；能源组件需5套，现有库存可满足。
+
+三组均衡方案的总需求和缺口向量为
+\begin{equation}
+\begin{aligned}
+\boldsymbol N^{(3)}
+&=(4,4,6;\ 6,6,7;\ 6;\ 7),\\
+\boldsymbol G^{(3)}
+&=(0,2,4;\ 0,2,3;\ 4;\ 1),
+\qquad G^{(3)}=16,
+\end{aligned}
+\label{eq:q4_k3_gap}
+\end{equation}
+对照同一库存，三组均衡方案需增购B型运输机2架、C型运输机4架、B型电池2组、C型电池3组、中继无人机4架和能源组件1套，共16件。图~\ref{fig:q4_gap_compare}对比两种均衡方案的新增需求，差异主要来自B/C型运输机、电池及中继机的跨组配置。
+
+能源组件可在充满后复用，其需求由各组占用峰值确定。全部两组分区需4或5套组件，均不超过6套库存；全部三组分区需5、6或7套，仅需求为7套的分区需要增购1套。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{09_q4_final/05_各类资源缺口.pdf}
+\caption{两组与三组均衡方案的各类资源新增需求}\label{fig:q4_gap_compare}
+\end{figure}
+
+\subsubsection{均衡--资源缺口权衡与方案选择}
+
+完全枚举得到$K=2$的6个非支配方案和$K=3$的10个非支配方案。图~\ref{fig:q4_pareto}中的散点表示可行分区，折线连接非支配点，菱形标出三类代表方案。表~\ref{tab:q4_representatives}列出两条前沿上的资源端、膝点和均衡端，完整前沿及资源需求见附录表~\ref{tab:app_q4_frontier}。
+
+\begin{table}[!htbp]
+\centering
+\caption{两种分组数下的代表分区方案}\label{tab:q4_representatives}
+\begingroup\scriptsize
+\resizebox{\modeltablewidth}{!}{%
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$K$ & 代表点 & 分区 & 配置规模 & 冗余 & $\mathrm{Bal}$ & $G$\\
+\midrule
+\textbf{2} & \textbf{采用方案} & $\boldsymbol{\{C_1,C_4,C_5\}\mid\{C_2,C_3,C_6,C_7\}}$ & \textbf{37} & \textbf{1} & \textbf{0.0054} & \textbf{8}\\
+2 & 资源端 & $\{C_1,C_2,C_3,C_5,C_6,C_7\}\mid\{C_4\}$ & 31 & 2 & 0.8856 & 3\\
+2 & 膝点 & $\{C_1,C_4,C_5,C_7\}\mid\{C_2,C_3,C_6\}$ & 35 & 1 & 0.0709 & 6\\
+\midrule
+3 & 资源端 & $\{C_1,C_2,C_3,C_6,C_7\}\mid\{C_4\}\mid\{C_5\}$ & 35 & 1 & 1.2125 & 6\\
+3 & 膝点 & $\{C_1,C_3,C_5,C_7\}\mid\{C_2,C_6\}\mid\{C_4\}$ & 38 & 0 & 0.6145 & 8\\
+3 & 均衡端 & $\{C_1\}\mid\{C_2\}\mid\{C_3,C_4,C_5,C_6,C_7\}$ & 46 & 0 & 0.2092 & 16\\
+\bottomrule
+\end{tabular}}
+\endgroup
+\end{table}
+
+$K=2$前沿的资源缺口从3增加到8时，$\mathrm{Bal}$由0.8856降至0.0054；各段改善率见表~\ref{tab:q4_marginal}，最大单位缺口改善发生在$G=5\to6$，故$(G,\mathrm{Bal})=(6,0.0709)$为膝点。均衡端在此基础上再增加2件资源缺口，将$\mathrm{Bal}$进一步降低0.0655，并达到40/40箱的均分。
+
+$K=3$前沿满足$G\ge6$且$\mathrm{Bal}\ge0.2092$，其膝点为$(8,0.6145)$。相比之下，$K=2$膝点$(6,0.0709)$在资源缺口不增加的条件下具有更小的均衡度，因此在$(G,\mathrm{Bal})$两目标意义下支配$K=3$的全部非支配方案。在表~\ref{tab:q4_representatives}的膝点和均衡端对照中，三组方案的库存冗余为0，低于两组方案的1；其配置规模、资源缺口和均衡度则均高于对应的两组方案。
+
+\begin{table}[!htbp]
+\centering
+\caption{前沿相邻点的单位缺口均衡改善率}\label{tab:q4_marginal}
+\begingroup\small\setlength{\tabcolsep}{14pt}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+\multicolumn{2}{c}{$K=2$} & \multicolumn{2}{c}{$K=3$}\\
+\cmidrule(lr){1-2}\cmidrule(lr){3-4}
+缺口变化 & $\eta_j$ & 缺口变化 & $\eta_j$\\
+\midrule
+$3\to4$ & 0.0361 & $6\to7$ & 0.0791\\
+$4\to5$ & 0.0006 & $7\to8$ & \textbf{0.5190}\\
+$5\to6$ & \textbf{0.7779} & $8\to9$ & 0.0285\\
+$6\to7$ & 0.0274 & $9\to10$ & 0.0229\\
+$7\to8$ & 0.0381 & $10\to11$ & 0.1106\\
+ &  & $11\to12$ & 0.0416\\
+ &  & $12\to13$ & 0.0072\\
+ &  & $13\to14$ & 0.1218\\
+ &  & $14\to16$ & 0.0363\\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+两条前沿的改善率分别在$G=5\to6$和$G=7\to8$时达到峰值0.7779和0.5190，故选取$G=6$与$G=8$的方案作为膝点。三组前沿的$G=14\to16$段按两件新增缺口折算，改善率为0.0363。膝点之后各段改善率均低于峰值，但仍有局部起伏。
+
+在均衡优先的救援组织目标下，采用式~\eqref{eq:q4_k2_partition}的两组均衡端方案。与两组资源端相比，该方案增加5件资源缺口，将$\mathrm{Bal}$从0.8856降至0.0054；资源增量受限时，可采用表~\ref{tab:q4_representatives}中的两组膝点，其缺口为6。分区保持问题三架次时序不变，瓶颈运输架次T19仍于7692.631786 s返航，两种分组数均不改变联合完成时间。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{09_q4_final/04_均衡资源Pareto前沿.pdf}
+\caption{两种分组数的资源缺口与工作量均衡非支配前沿}\label{fig:q4_pareto}
+\end{figure}
+
+
+\FloatBarrier
+\subsection{模型与求解结果验证}\label{sec:q4_validation}
+
+\subsubsection{资源需求计算的一致性检验}
+
+将全部任务合并为一个任务组，即$K=1$，按式~\eqref{eq:q4_peak_resource}重新计算资源需求，并与问题三使用过的资源编号数比较，结果见表~\ref{tab:q4_k1_check}。
+
+\begin{table}[H]
+\centering
+\caption{$K=1$时的资源需求自洽检验}\label{tab:q4_k1_check}
+\begingroup\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\modeltablewidth}{@{\extracolsep{\fill}}ccccc@{}}
+\toprule
+核算方式 & 运输机A/B/C & 电池A/B/C & 中继机 & 能源组件\\
+\midrule
+问题三实际使用编号数 & 4/2/2 & 6/4/4 & 2 & 4\\
+峰值并发最少需求 & 4/2/2 & 6/4/4 & 2 & 3\\
+\bottomrule
+\end{tabular*}
+\endgroup
+\end{table}
+
+运输机、共享电池和中继机两种计数一致。问题三实际使用M02、M04、M05、M06四个能源组件，而四个组件完整占用区间的最大重叠数为3；根据式~\eqref{eq:q4_peak_exact}，执行同一中继排程最少需要3套组件。由此区分了“实际使用过的编号数”和“独立执行所需的最少数量”。
+
+图~\ref{fig:q4_resource_timeline}沿既定任务时序统计两组的资源并发占用。运输机与电池按机型分层，电池占用延续至充满；中继机占用延续至返航周转结束，能源组件占用延续至充满。各机型的并发峰值及中继资源峰值分别对应表~\ref{tab:q4_resource_config}中的逐组配置数量。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{09_q4_final/06_独立资源占用时序.pdf}
+\caption{两组均衡方案独立执行时的资源并发占用}\label{fig:q4_resource_timeline}
+\end{figure}
+
+\subsubsection{完全枚举与非支配结果检验}
+
+去对称后的全部合法划分数量由式~\eqref{eq:q4_partition_count}给出，共
+\begin{equation}
+|\Omega_2|+|\Omega_3|=63+301=364.
+\label{eq:q4_enum_total}
+\end{equation}
+364个候选均按同一组工作量和峰值并发公式逐一计算。两种分组数的极值为
+\begin{equation}
+\begin{aligned}
+&\min_{X\in\Omega_2}\mathrm{Bal}(X)=0.005413,
+\qquad
+\min_{X\in\Omega_2}G(X)=3,\\
+&\min_{X\in\Omega_3}\mathrm{Bal}(X)=0.209223,
+\qquad
+\min_{X\in\Omega_3}G(X)=6.
+\end{aligned}
+\label{eq:q4_enum_extrema}
+\end{equation}
+支配筛选后分别保留6个和10个非支配方案。均衡端、资源端和膝点均直接从完整枚举结果取得。7个任务簇的作业时长与箱数、作业时长与质量、箱数与质量的相关系数分别为0.9969、0.9959和0.9999，说明三项工作量在簇层面的变化较为一致。
+
+\subsubsection{中继资源下界与独立执行可行性}
+
+按问题三既定通信关系，两架中继机覆盖的任务簇集合分别为（下标R01、R02表示机体编号）
+\begin{equation}
+\begin{aligned}
+\mathcal C_{R01}&=\{C_1,C_2,C_3,C_4,C_7\},\\
+\mathcal C_{R02}&=\{C_1,C_2,C_3,C_5,C_6,C_7\}.
+\end{aligned}
+\label{eq:q4_relay_cluster_sets}
+\end{equation}
+两者并集覆盖全部7个任务簇，交集为
+\begin{equation}
+\mathcal C_{R01}\cap\mathcal C_{R02}
+=\{C_1,C_2,C_3,C_7\}.
+\label{eq:q4_relay_common}
+\end{equation}
+因此每个非空任务组至少需要一架中继机；包含上述公共簇的任务组同时继承两架中继机的重叠保障区间，需要至少两架。任意$K$组划分均满足
+\begin{equation}
+N^{R}\ge K+1,\qquad
+N^{R}_{K=2}\ge3,\qquad
+N^{R}_{K=3}\ge4.
+\label{eq:q4_relay_lowerbound}
+\end{equation}
+现有中继机库存为2架，故资源缺口至少为1架和2架。均衡端方案实际需要4架和6架，其中超过上述下界的部分来自具体分区产生的进一步跨组复制。
+
+各任务组继承问题三中与本组有关的运输任务及其完整中继保障任务，保持原有时序和通信关系。按式~\eqref{eq:q4_peak_exact}在组内重新指派同型资源，即可构造满足全部占用区间的独立资源安排。表~\ref{tab:q4_resource_config}中的逐组配置能够执行对应的既定任务。
+
+\subsubsection{求解结论}
+
+在问题三任务及其时序固定的条件下，364个分区已全部枚举，逐组资源配置达到对应占用区间的并发下界。采用两组均衡端方案，将80箱物资均分为40/40箱，均衡度为0.005413；按表~\ref{tab:q4_resource_config}配置后，新增需求为B型运输机1架、C型运输机2架、B型电池1组、C型电池2组及中继机2架，能源组件沿用现有库存。若新增资源总件数限制为6件，则采用两组膝点方案，其均衡度为0.070910。两种方案均保持既定任务时序和7692.631786 s的完成时间。

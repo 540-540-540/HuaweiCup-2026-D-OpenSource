@@ -1,0 +1,74 @@
+% !TeX program = xelatex
+% 公开版从标题页开始，不加载比赛身份封面。
+\documentclass[bwprint,withoutpreface]{gmcmthesis}
+\makeatletter
+\let\ge@maketitle\makenametitle
+\makeatother
+\renewcommand{\baselinestretch}{1.0}
+\usepackage{eso-pic}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{paperblue}{HTML}{A6DCED}
+\definecolor{paperpale}{HTML}{FFF2C7}
+\definecolor{paperyellow}{HTML}{FCB84D}
+\usepackage{fancyvrb}
+\usepackage{fvextra}
+% 按官方附件 2：一级标题四号黑体居中。原类文件的设置在实际预览中未居中。
+\usepackage{titlesec}
+\titleformat{\section}[block]{\centering\zihao{4}\heiti\bfseries}{\thesection}{0.5em}{}
+% 目录显示至二级，采用小四宋体，一级条目及页码加粗。
+\renewcommand{\cftsecfont}{\songti\zihao{-4}\bfseries}
+\renewcommand{\cftsecpagefont}{\songti\zihao{-4}\bfseries}
+\renewcommand{\cftsubsecfont}{\songti\zihao{-4}}
+\renewcommand{\cftsubsecpagefont}{\songti\zihao{-4}}
+\renewcommand{\cftsubsubsecfont}{\songti\zihao{-4}}
+\renewcommand{\cftsubsubsecpagefont}{\songti\zihao{-4}}
+\pdfstringdefDisableCommands{\def\thinskip{}}
+\hypersetup{hidelinks,linktoc=all,bookmarksnumbered=true,bookmarksopen=true}
+\graphicspath{{figures/}}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+% 公式、图、表均按章节独立编号，每章均从 1 开始。
+\numberwithin{equation}{section}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+% 正文中的统一宽表基准；附录表格按内容自然宽度排版。
+\newlength{\modeltablewidth}
+\setlength{\modeltablewidth}{453.95pt}
+
+\title{山区洪涝灾害下无人机运输与通信协同优化}
+
+\begin{document}
+\maketitle
+\pagestyle{plain}
+\input{sections/abstract}
+% 参考近年优秀论文，目录保留并显示到二级标题；目录条目与页码均可点击跳转。
+\setcounter{tocdepth}{2}
+\maketoc
+
+\clearpage
+\input{sections/01_restatement}
+\clearpage
+\input{sections/02_analysis}
+\clearpage
+\input{sections/03_assumptions}
+\clearpage
+\input{sections/05_common}
+\clearpage
+\input{sections/06_q1}
+\clearpage
+\input{sections/07_q2}
+\clearpage
+\input{sections/08_q3}
+\clearpage
+\input{sections/09_q4}
+\clearpage
+\input{sections/11_conclusion}
+\clearpage
+\input{sections/references}
+\clearpage\input{sections/appendix}
+\end{document}

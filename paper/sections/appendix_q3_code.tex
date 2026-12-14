@@ -1,0 +1,27 @@
+\appendixpart{问题三：核心程序}
+表~\ref{tab:app_q3_code_files}列出本问的程序文件。
+\begin{table}[H]\centering
+\caption{问题三程序文件及内容}\label{tab:app_q3_code_files}
+\begin{tabularx}{\modeltablewidth}{@{}lX@{}}\toprule
+文件 & 内容\\\midrule
+\texttt{comm.py} & 通信参数读取、双向门限与DEM遮挡判定\\
+\texttt{solve.py} & 运输后移、中继排程与通信覆盖约束\\
+\texttt{continuous\_cert.py} & 移动链路的连续区间检验\\
+\bottomrule\end{tabularx}
+\end{table}
+以下摘录双向链路判定、运输后移、中继资源接续、覆盖约束和连续区间检验的关键代码。程序变量沿用求解文件的命名；这些片段分别属于链路类、联合优化函数和连续检验类，与其数据读取及物理计算模块配合使用。连续检验的\texttt{active\_relays}由已通过回传检查、且服务窗口覆盖当前区间的中继架次构成。
+
+\appendixprogram{程序 B.8：双向链路可达范围与DEM遮挡判定}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=147,lastline=176]{../code/Q3/src/comm.py}
+
+\appendixprogram{程序 B.9：运输后移、资源接续与硬时限约束}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=171,lastline=202]{../code/Q3/src/solve.py}
+
+\appendixprogram{程序 B.10：中继机与能源组件独立占用约束}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=250,lastline=271]{../code/Q3/src/solve.py}
+
+\appendixprogram{程序 B.11：通信事件覆盖与联合目标构造}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=278,lastline=328]{../code/Q3/src/solve.py}
+
+\appendixprogram{程序 B.12：链路区间判定与自适应细分}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=139,lastline=175]{../code/Q3/src/continuous_cert.py}

@@ -1,0 +1,122 @@
+\section{数据预处理与基础模型}\label{sec:common}
+本章整理四问共用的节点、货箱、装备与地形数据，建立航段几何、运输时间、能耗和电池周转模型。中继悬停能耗与通信覆盖关系在第~\ref{sec:q3}章结合联合调度模型展开；问题四继承这些计算得到的任务与占用区间。
+
+\subsection{需求与装备数据}
+附件包含16个任务节点和80箱物资，总质量为758 kg，总体积为2.011 m$^3$。饮用水、应急食品、医疗物资和生活卫生用品分别为36、19、16和9箱，其中饮用水质量为504 kg，占总质量的66.49\%。S001需求154 kg，S002与S003各81 kg，均超过单架次最大额定载质量80 kg，需要分批运输。
+
+30个首批保障货箱受首批截止约束，16个医疗货箱受期望送达时限约束，两类重叠15箱，共形成31个硬时限货箱。其余49箱按期望送达时刻计算迟到。同一货箱同时受两类硬时限约束时，取较早的截止时刻。
+
+运输无人机的数量、载运能力与电池配置见表~\ref{tab:common_transport}。同一机型的电池在其实体无人机之间共享。
+
+\begin{table}[!htbp]\centering
+\caption{运输无人机与共享电池配置}\label{tab:common_transport}
+\begin{tabular*}{\modeltablewidth}{@{\extracolsep{\fill}}cccccc@{}}
+\toprule
+机型 & 无人机/架 & 电池/块 & 额定载质量/kg & 货舱容积/m$^3$ & 电池能量/kWh\\
+\midrule
+A & 4 & 6 & 25 & 0.060 & 4.5\\
+B & 2 & 4 & 30 & 0.073 & 4.0\\
+C & 2 & 4 & 80 & 0.250 & 8.0\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+通信保障装备包括R型中继无人机2架和可更换能源组件6套，单套可用能量为3.2 kWh，返航余量下限为20\%，等效完全充电时间为1800 s。中继准备、建链和返航周转分别需180、30和300 s，悬停及通信功率分别为1.05和0.05 kW。中继机承担空中通信保障，其任务能耗需另计悬停和通信耗电；问题四按完整中继任务核算机体与组件的独立配置。
+
+图~\ref{fig:common_dem3d}给出调度节点与山区地形。S008距O01约8.08 km，是最远服务区；S014距O01约5.42 km，但沿线山脊使去程爬升达到464.25 m。二者分别代表长距离与高爬升运输条件。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{05_common_review/01_三维地形与典型航段.pdf}
+\caption{镇龙乡地形与调度中心至服务区的航段特征}\label{fig:common_dem3d}
+\end{figure}
+图~\ref{fig:common_demand3d}展示各区需求质量与物资构成。S001--S003集中了较多饮水需求。机型分配需结合各区需求与航段安全载荷确定。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.90\modeltablewidth]{05_common_review/02_需求空间分布与构成.pdf}
+\caption{各服务区需求的空间分布与物资构成}\label{fig:common_demand3d}
+\end{figure}
+\FloatBarrier
+\subsection{空间数据处理与航段几何}
+以$i,j$表示航段起终点，节点坐标采用WGS84，水平距离$d_{ij}$由椭球逆解计算\cite{vincenty1975}。DEM采用EPSG:4326坐标系，栅格大小为$1309\times1486$，名义分辨率为30 m。对两节点之间的水平直线，读取其接触的全部DEM像元；记像元集合为$\mathcal C_{ij}$、像元高程为$z_c$，则巡航海拔为
+
+\begin{equation}
+H_{ij}=\max_{c\in\mathcal C_{ij}}z_c+50.\label{eq:common_altitude}
+\end{equation}
+记节点$i$的作业海拔为$z_i^{\rm work}$。作业海拔由节点表高程确定：O01取地面海拔，服务区取地面海拔加30 m；沿线DEM高程用于确定避障巡航海拔。航段的爬升与下降高度分别为
+
+\begin{equation}
+h_{ij}^{+}=H_{ij}-z_i^{\rm work},\qquad h_{ij}^{-}=H_{ij}-z_j^{\rm work}.\label{eq:common_vertical}
+\end{equation}
+无人机在每个服务区完成交付后，从该区作业高度重新爬升至下一航段的巡航海拔。相邻航段各自取沿线最高地形，因此可具有不同巡航高度，见图~\ref{fig:common_segment_geometry}。调度中心至各区的完整几何结果见附录表~\ref{tab:app_q1_geo_dem}和表~\ref{tab:q1_geometry}。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.90\modeltablewidth]{05_common_review/03_航段几何剖面.pdf}
+\caption{逐航段爬升、巡航、下降与作业高度关系}\label{fig:common_segment_geometry}
+\end{figure}
+\FloatBarrier
+\subsection{运输时间与能耗}
+设机型$g$的额定载质量为$Q_g$，空载、满载标准航程分别为$L_g^0,L_g^F$，载荷$q$下的等效航程记为$L_g(q)$。附件给定的载荷--航程关系为
+
+\begin{equation}
+L_g(q)=L_g^0-(L_g^0-L_g^F)\left(\frac{q}{Q_g}\right)^{3/2},\qquad 0\le q\le Q_g.\label{eq:common_range}
+\end{equation}
+A、B、C型空载航程分别为25、28、26 km，满载航程分别为20、16、12 km。图~\ref{fig:common_drone_performance}给出航程与单位距离巡航能耗的载荷响应；C型额定载质量最大，其等效航程随载荷率增加而下降的幅度也最大。
+
+记机型$g$的爬升、水平巡航和下降速度分别为$v_g^{\uparrow},v_g^c,v_g^{\downarrow}$。记$t_{gij}$为机型$g$从$i$至$j$的飞行时间，距离与高度取m、速度取m/s，飞行时间按三个阶段计算：
+
+\begin{equation}
+t_{gij}=\frac{h_{ij}^{+}}{v_g^{\uparrow}}+\frac{d_{ij}}{v_g^c}+\frac{h_{ij}^{-}}{v_g^{\downarrow}}.\label{eq:common_leg_time}
+\end{equation}
+记机型$g$单组电池的可用能量、空机质量和爬升效率分别为$E_g^{\rm use},m_g^0,\eta_g$。按第~\ref{sec:assumptions}章的能耗标定，巡航耗电为$E_g^{\rm use}d_{ij}/L_g(q)$，其中$d_{ij}$与$L_g(q)$采用相同长度单位；爬升耗电由势能及爬升效率计算。航段能耗写为
+
+\begin{equation}
+E_{gij}(q)=\frac{E_g^{\rm use}d_{ij}}{L_g(q)}+\frac{(m_g^0+q)g_0h_{ij}^{+}}{\eta_g\,3.6\times10^6}.\label{eq:common_leg_energy}
+\end{equation}
+式中$E_{gij}(q)$为航段能耗，重力加速度$g_0=9.80665\,\mathrm{m/s^2}$，$3.6\times10^6$将J换算为kWh。下降阶段计入飞行时间，能耗按题设由巡航与爬升两项组成。
+
+记架次$r$选用的机型为$g_r$，各航段按实际剩余载荷计算能耗，交付后扣除已卸货物质量，完成全部交付后空载返航；各段能耗相加得$E_r$。满电出发时，返航荷电状态（SOC）及安全约束为
+
+\begin{equation}
+\mathrm{SOC}_r^{\rm back}=1-\frac{E_r}{E_{g_r}^{\rm use}},\qquad E_r\le(1-\rho)E_{g_r}^{\rm use}.\label{eq:common_sortie_energy}
+\end{equation}
+三机型基准安全余量均为$\rho=20\%$。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth,trim=0 0 0 64bp,clip]{05_common_review/04_机型性能与载荷关系.pdf}
+\caption{三机型载荷、航程与巡航能耗关系}\label{fig:common_drone_performance}
+\end{figure}
+\FloatBarrier
+\subsection{准备、装载与交接时间}
+架次$r$装载$n_r$箱。记机型$g$的固定准备时间和单箱装载时间分别为$t_g^{\rm prep},t_g^{\rm load}$，从准备开始到实际起飞的时长记为$t_r^{\rm pre}$，有
+
+\begin{equation}
+t_r^{\rm pre}=t_{g_r}^{\rm prep}+n_rt_{g_r}^{\rm load}.\label{eq:common_pre_time}
+\end{equation}
+三机型固定准备时间均为300 s，每箱装载均为30 s。记基础交接时间和单箱追加交接时间分别为$t_g^{\rm hand,0},t_g^{\rm hand,1}$，在第$j$个服务区交付$n_{rj}$箱的总交接时长记为$t_{rj}^{\rm hand}$，有
+
+\begin{equation}
+t_{rj}^{\rm hand}=t_{g_r}^{\rm hand,0}+n_{rj}t_{g_r}^{\rm hand,1}.\label{eq:common_handover}
+\end{equation}
+A、B型的基础交接时间为150 s，每箱增加30 s；C型分别为180 s和36 s。问题一对各架次的准备、飞行和交接时间求和；问题二根据各站到达及站内箱序，按第~\ref{sec:q2_timing}节计算逐箱完成时刻。
+
+\subsection{共享电池充电周转}
+A、B、C型电池的等效完全充电时间$T_g^{\rm full}$分别为1800、2400、3000 s。按题设两阶段模型，返航SOC为$s$时，充至满电所需时间为
+
+\begin{equation}
+\tau_g(s)=\begin{cases}
+T_g^{\rm full}\left[0.65\dfrac{0.9-s}{0.9}+0.35\right],&0\le s<0.9,\\[4pt]
+0.35T_g^{\rm full}\dfrac{1-s}{0.1},&0.9\le s\le1.
+\end{cases}\label{eq:common_charge}
+\end{equation}
+快充阶段0--90\%占完全充电时间的65\%，其后10\%占35\%。若架次$r$于$R_r$返航，则所用电池再次充满的时刻为
+
+\begin{equation}
+F_r=R_r+\tau_{g_r}(\mathrm{SOC}_r^{\rm back}).\label{eq:common_battery_free}
+\end{equation}
+图~\ref{fig:common_charge}说明两类资源的释放差异。记$s_r$为架次$r$的地面准备开始时刻，则无人机占用区间为$[s_r,R_r)$，电池占用区间为$[s_r,F_r)$。各电池可并行充电，无人机后续任务可更换另一块同型满电电池。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\modeltablewidth]{05_common_review/05_充电机制与资源释放.pdf}
+\caption{电池充电规律与无人机、电池释放时刻}\label{fig:common_charge}
+\end{figure}
+\FloatBarrier

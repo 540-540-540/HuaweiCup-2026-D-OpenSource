@@ -1,0 +1,43 @@
+# Local inputs, workbooks and private working files
+/code/D题/
+*.xlsx
+*.xls
+*.tif
+*.tiff
+*.rar
+*.zip
+.env
+.env.*
+.codex-work/
+.venv/
+__pycache__/
+*.py[cod]
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Experiment outputs
+/code/Q1/output/
+/code/Q2/8_提交与数据/
+/code/Q2/5_结果数据/进一步优化/
+/code/Q2/5_结果数据/权重扫描/
+/code/Q3/results/*_audit.json
+/code/Q3/results/*_continuous_cert.json
+/code/Q3/results/fixed_*.json
+/code/Q3/results/soc20/
+/code/Q4/5_结果数据/
+/code/Q4/8_提交与数据/
+
+# TeX build outputs
+/paper/main.pdf
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex*
+*.toc
+*.xdv

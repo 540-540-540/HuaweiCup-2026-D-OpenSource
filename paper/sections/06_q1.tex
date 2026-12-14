@@ -1,0 +1,457 @@
+\section{问题一：单点往返运输能力与货箱组批}\label{sec:q1}
+\FloatBarrier
+\subsection{单点往返组批优化模型}\label{sec:q1_model}
+单架次采用O01至一个服务区的往返路线。设服务区集合为$\mathcal S=\{1,\ldots,15\}$，机型集合为$\mathcal G=\{A,B,C\}$，全部货箱集合为$\mathcal B$，区域$i$的货箱集合为$\mathcal B_i$，箱数为$N_i$。决策为该区架次数$k_i$、各架次机型$g_{ir}$及装载货箱集合$\mathcal B_{ir}$，记为$X_1$。其中$r=1,\ldots,k_i$，装载质量、体积和箱数分别为
+\begin{equation}
+q_{ir}=\sum_{b\in\mathcal B_{ir}}w_b,\qquad
+V_{ir}^{\rm load}=\sum_{b\in\mathcal B_{ir}}v_b,\qquad n_{ir}=|\mathcal B_{ir}|.
+\label{eq:q1_load_definition}
+\end{equation}
+其中$w_b,v_b$分别为货箱$b$的质量和体积。按第~\ref{sec:common}章的物理模型，单点往返的能耗与完整作业时间写为
+\begin{equation}
+\begin{aligned}
+&e_{gi}^{\rm rt}(q)=E_{g,O01,i}(q)+E_{g,i,O01}(0),\\
+&t_{gi}^{\rm rt}(n)=t_g^{\rm prep}+t_{g,O01,i}+t_{g,i,O01}
++t_g^{\rm hand,0}+n(t_g^{\rm load}+t_g^{\rm hand,1}).
+\end{aligned}
+\label{eq:q1_rt_energy}
+\end{equation}
+其中$q,n$分别表示去程载荷和本架次货箱数；$Q_g,V_g,E_g^{\rm use}$分别为机型$g$的额定载质量、货舱容积和单组电池可用能量，$\rho$为返航安全余量比例。以架次数$K$、总能耗$E$和累计作业时间$T$为目标，建立整箱组批模型：
+\begin{equation}
+\begin{aligned}
+&\min_{X_1}^{\rm lex}\quad \boldsymbol Z_1=(K,E,T)\\[3pt]
+&\mathrm{s.t.}\quad \left\{\begin{aligned}
+&K=\sum_{i\in\mathcal S} k_i,\\
+&E=\sum_{i\in\mathcal S}\sum_{r=1}^{k_i}e_{g_{ir},i}^{\rm rt}(q_{ir}),\\
+&T=\sum_{i\in\mathcal S}\sum_{r=1}^{k_i}t_{g_{ir},i}^{\rm rt}(n_{ir}),\\
+&\mathop{\biguplus}_{r=1}^{k_i}\mathcal B_{ir}=\mathcal B_i,
+\quad \mathcal B_{ir}\ne\varnothing, \quad \quad \forall i,r,\\
+&q_{ir}\le Q_{g_{ir}}, \quad \quad \forall i,r,\\
+&V_{ir}^{\rm load}\le V_{g_{ir}}, \quad \quad \forall i,r,\\
+&e_{g_{ir},i}^{\rm rt}(q_{ir})\le(1-\rho)E_{g_{ir}}^{\rm use}, \quad \quad \forall i,r,\\
+&g_{ir}\in\mathcal G,\quad k_i\in\{1,\ldots,N_i\}, \quad \quad \forall i,r.
+\end{aligned}\right.
+\end{aligned}
+\label{eq:q1_master}
+\end{equation}
+符号$\biguplus$表示互不相交的并集，故每个货箱恰好装入一个本区架次。质量、体积和能量约束分别限制单次装载。目标按架次数、能耗和累计作业时间依次优化：先减少架次数，在最少架次下最小化能耗，再按累计作业时间区分同能耗方案。另求三指标非支配集，用于分析增加架次后的节能选择。
+
+\FloatBarrier
+\subsection{模型推导与求解}\label{sec:q1_solver}
+模型~\eqref{eq:q1_master}将连续的安全载荷计算与离散的整箱组批连接起来。先反求安全载荷，筛选满足质量、体积和能量约束的装载模式；再以剩余箱数为状态进行动态规划，回溯机型与货箱分配，并用非支配标签比较备选方案。改变返航余量后重新生成模式并求解，分析组批结构的变化。图~\ref{fig:q1_flow}给出计算流程，其中$q_{gi}^{\max}(\rho)$为安全载荷上限，$K^*$为最少架次数。
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=\modeltablewidth]{06_q1_review/00_问题一求解流程_定稿.pdf}
+\caption{问题一的模型求解流程}\label{fig:q1_flow}
+
+\end{figure}
+
+\subsubsection{最大安全载荷的计算与误差分析}
+固定机型$g$和区域$i$，令$a_g=(L_g^0-L_g^F)/Q_g^{3/2}>0$，并把与去程载荷无关的返程能耗和空机爬升项合并为$c_{gi}$，则
+\begin{equation}
+\begin{aligned}
+&L_g(q)=L_g^0-a_gq^{3/2},\\
+&e_{gi}^{\rm rt}(q)=\frac{A_{gi}}{L_g(q)}+b_{gi}q+c_{gi},\\
+&A_{gi}=E_g^{\rm use}d_{O01,i},\qquad
+b_{gi}=\frac{g_0h_{O01,i}^{+}}{\eta_g\,3.6\times10^6}.
+\end{aligned}
+\label{eq:q1_reduced_energy}
+\end{equation}
+其中$A_{gi}$表示水平巡航距离与电池能量的组合项，$b_{gi}$为单位载荷对应的爬升能耗系数，$c_{gi}$包含与去程载荷无关的能耗项。在$0<q\le Q_g$上，$L_g'(q)=-3a_g\sqrt q/2<0$，$L_g''(q)=-3a_g/(4\sqrt q)<0$。逐项求导得到
+\begin{equation}
+\begin{aligned}
+&\frac{{\rm d}e_{gi}^{\rm rt}}{{\rm d}q}
+=-\frac{A_{gi}L_g'(q)}{L_g(q)^2}+b_{gi}>0,\\
+&\frac{{\rm d}^2e_{gi}^{\rm rt}}{{\rm d}q^2}
+=A_{gi}\left[\frac{2L_g'(q)^2}{L_g(q)^3}
+-\frac{L_g''(q)}{L_g(q)^2}\right]>0.
+\end{aligned}
+\label{eq:q1_monotone}
+\end{equation}
+因此往返能耗随载荷严格递增且为凸函数：载荷越大，单位新增载荷引起的能耗增量越大。函数在$q=0$连续，故空载可达时，能量可行载荷形成一个闭区间。令$B_g(\rho)=(1-\rho)E_g^{\rm use}$为机型$g$在返航余量$\rho$下的可用任务能量，安全载荷上限$q_{gi}^{\max}(\rho)$满足：
+\begin{equation}
+q_{gi}^{\max}(\rho)=
+\begin{cases}
+\text{不可达},&e_{gi}^{\rm rt}(0)>B_g(\rho),\\
+Q_g,&e_{gi}^{\rm rt}(Q_g)\le B_g(\rho),\\
+\text{方程 }e_{gi}^{\rm rt}(q)=B_g(\rho)\text{ 的唯一根},&\text{其余情况}.
+\end{cases}
+\label{eq:q1_qmax}
+\end{equation}
+第三种情况下，记第$t$次二分的区间端点为$q_t^-,q_t^+$，初始取$q_0^-=0$、$q_0^+=Q_g$，中点为$q_t=(q_t^-+q_t^+)/2$。若能耗不超过预算，则令$q_{t+1}^-=q_t$；否则令$q_{t+1}^+=q_t$，另一端保持不变。记载荷求解容差为$\varepsilon_q$、达到该容差所需的二分迭代次数为$N_{\rm bis}$，每次更新均保留安全载荷边界，故
+\begin{equation}
+0\le q_{gi}^{\max}-q_t^-\le q_t^+-q_t^-=Q_g2^{-t},\qquad
+N_{\rm bis}\ge\left\lceil\log_2\frac{Q_g}{\varepsilon_q}\right\rceil.
+\label{eq:q1_bisection_error}
+\end{equation}
+二分计算在区间宽度不超过$\varepsilon_q=10^{-7}$ kg时停止，取可行下端点作为安全载荷。对最大载重80 kg的C型，至多30次二分即可达到该精度。
+
+\subsubsection{可行组批的构造与等价转化}
+同一区域内，类别、单箱质量和体积相同的货箱，在本问的容量约束及目标中可以互换。将它们归为$d_i$个箱型，需求向量记为$\mathbf c_i=(c_{i1},\ldots,c_{id_i})$；其中$c_{i\ell}$为箱型$\ell$的需求箱数，其单箱质量和体积为$\bar w_{i\ell}$、$\bar v_{i\ell}$。模式$p$由机型$g_{ip}$和整数向量$\mathbf a_{ip}$组成，其中$a_{ip\ell}$为该型货箱的装载数，区域$i$的全部可行模式组成集合$\mathcal P_i$。于是
+\begin{equation}
+\begin{aligned}
+&q_{ip}=\sum_{\ell=1}^{d_i}\bar w_{i\ell}a_{ip\ell},\qquad
+V_{ip}^{\rm load}=\sum_{\ell=1}^{d_i}\bar v_{i\ell}a_{ip\ell},\qquad
+n_{ip}=\sum_{\ell=1}^{d_i}a_{ip\ell},\\
+&\mathcal P_i=\left\{(g,\mathbf a):\begin{array}{l}
+\mathbf a\in\mathbb Z_{\ge0}^{d_i},\ \mathbf a\le\mathbf c_i,\ \sum_\ell a_\ell\ge1,\\
+q\le q_{gi}^{\max},\quad V^{\rm load}\le V_g,\quad
+ e_{gi}^{\rm rt}(q)\le B_g(\rho)
+\end{array}\right\}.
+\end{aligned}
+\label{eq:q1_patterns}
+\end{equation}
+其中$q_{ip},V_{ip}^{\rm load},n_{ip}$分别为模式$p$的装载质量、装载体积和箱数；集合内的$q,V^{\rm load}$按箱数向量$\mathbf a$作相同求和，向量不等式按分量成立。对每个可达机型枚举箱数向量，按安全载荷、容积和原始能耗逐层筛选，记录$e_{ip}=e_{g_{ip},i}^{\rm rt}(q_{ip})$及$t_{ip}=t_{g_{ip},i}^{\rm rt}(n_{ip})$。这样每个可选模式都对应一个可执行架次。
+
+任意逐箱组批均可按箱型计数映射为一组模式；反之，只要各模式的箱型数量恰好等于需求，就能从各箱型的编号清单中依次取出货箱，恢复逐箱方案。两种表示的质量、体积、能耗和时间相同。因此，令$z_{ip}$为模式$p$使用次数，模型~\eqref{eq:q1_master}等价地写成
+\begin{equation}
+\begin{aligned}
+&\min_{\boldsymbol z}^{\rm lex}\quad
+\sum_{i\in\mathcal S}\sum_{p\in\mathcal P_i}z_{ip}(1,e_{ip},t_{ip})\\
+&\mathrm{s.t.}\quad
+\left\{\begin{aligned}
+&\sum_{p\in\mathcal P_i}a_{ip\ell}z_{ip}=c_{i\ell},\quad \quad \forall i,\ell,\\
+&z_{ip}\in\mathbb Z_{\ge0},\quad \quad \forall i,p.
+\end{aligned}\right.
+\end{aligned}
+\label{eq:q1_pattern_master}
+\end{equation}
+原问题中的非线性能耗已在模式生成时计算，组合阶段只需选择这些固定成本的整数模式。
+
+\subsubsection{组批优化的动态规划与正确性}
+给定区域$i$，用尚未配送的箱数向量$\mathbf c$表示状态。选择模式$p$后，剩余需求为$\mathbf c-\mathbf a_{ip}$，且本次增加成本$(1,e_{ip},t_{ip})$。记$\mathbf F_i(\mathbf c)$为完成剩余需求$\mathbf c$时按架次数、能耗和时间依次比较得到的最优指标向量。按动态规划的最优性原理\cite{bellman1954}，有
+\begin{equation}
+\begin{aligned}
+&\mathbf F_i(\mathbf0)=(0,0,0),\\
+&\mathbf F_i(\mathbf c)=\operatorname*{lexmin}_{\substack{p\in\mathcal P_i\\\mathbf a_{ip}\le\mathbf c}}
+\left[(1,e_{ip},t_{ip})+\mathbf F_i(\mathbf c-\mathbf a_{ip})\right].
+\end{aligned}
+\label{eq:q1_dp}
+\end{equation}
+图~\ref{fig:q1_state_transition}把一次递推展开为可行模式分支。
+
+\begin{figure}[!htb]\centering
+\resizebox{\modeltablewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,>={Triangle[length=2.4mm,width=1.7mm]},draw=black,line width=0.7pt,every node/.style={font=\small},
+box/.style={rectangle,draw=black!65,fill=white,line width=0.8pt,minimum height=8mm,align=center,inner sep=4pt}]
+\node at (0.9,1.95) {当前需求};
+\node at (3.5,1.95) {可选模式};
+\node at (8.25,1.95) {本次成本与剩余需求的最优指标};
+\node at (14,1.95) {按指标优先关系选取};
+\node[box,text width=15mm,minimum height=12mm,fill=paperblue] (s) at (.9,0) {$\mathbf c$};
+\node[box,text width=14mm] (a) at (3.5,1.05) {$p_1$};
+\node[box,text width=14mm] (b) at (3.5,0) {$p_2$};
+\node[box,text width=14mm] (c) at (3.5,-1.05) {$p$};
+\node[box,text width=61mm] (ca) at (8.25,1.05) {$(1,e_{ip_1},t_{ip_1})+\mathbf F_i(\mathbf c-\mathbf a_{ip_1})$};
+\node[box,text width=61mm] (cb) at (8.25,0) {$(1,e_{ip_2},t_{ip_2})+\mathbf F_i(\mathbf c-\mathbf a_{ip_2})$};
+\node[box,text width=61mm] (cc) at (8.25,-1.05) {$(1,e_{ip},t_{ip})+\mathbf F_i(\mathbf c-\mathbf a_{ip})$};
+\node[box,text width=29mm,minimum height=31mm,fill=paperblue] (out) at (14,0)
+{先比较架次数\\再比较能耗\\最后比较时间\\[4pt]得到 $\mathbf F_i(\mathbf c)$};
+\draw (s.east)--(2,0);\draw (2,-1.05)--(2,1.05);
+\foreach \n in {a,b,c} {\draw[->] (2,0 |- \n.west)--(\n.west);}
+\draw[->] (a.east)--(ca.west);\draw[->] (b.east)--(cb.west);\draw[->] (c.east)--(cc.west);
+\draw (ca.east)--(12,1.05);\draw (cb.east)--(12,0);\draw (cc.east)--(12,-1.05);
+\draw (12,-1.05)--(12,1.05);\draw[->] (12,0)--(out.west);
+\node at (7.6,-1.95) {可选模式满足 $\mathbf a_{ip}\le\mathbf c$，每次转移至少减少一箱};
+\end{tikzpicture}}
+\caption{组批递推的状态转移与指标比较}\label{fig:q1_state_transition}
+\end{figure}
+
+无可行转移的非零状态记为不可完成。每个模式至少运输一箱，故$\|\mathbf c-\mathbf a_{ip}\|_1<\|\mathbf c\|_1$，其中$\|\mathbf c\|_1$为剩余箱数之和，递推总是指向更小的状态。
+
+式~\eqref{eq:q1_dp}的正确性可按剩余箱数归纳。零状态无需架次，结论成立。假设箱数较少的状态均已求得最优指标，则任一完成$\mathbf c$的方案都包含某个模式$p$。去掉该模式后得到剩余状态的可行方案，其指标按上述优先关系比较，不优于$\mathbf F_i(\mathbf c-\mathbf a_{ip})$。加回相同成本仍保持此序关系。对所有可选$p$取最小值，就得到当前状态的最优指标，且保存该模式与后继状态即可回溯出达到该指标的组批。
+
+进一步固定$\ell_0=\min\{\ell:c_\ell>0\}$，只考虑$a_{ip\ell_0}>0$的转移。任一完整组批必含一个运送箱型$\ell_0$的模式；将它排在最先，不改变其他模式或总成本。因此，该规则消除了架次排列的重复，同时保留全部组批选择。
+
+各服务区的可行选择互不耦合，$K$、$E$、$T$均按区相加。全局最小$K$要求每区先达到其最小架次；在此条件下分别最小化各区$E$，随后最小化$T$，相加即为全局优先序最优解。
+
+\subsubsection{三指标优先关系与非支配权衡}\label{sec:q1_priority}
+架次数、能耗和累计作业时间分别反映起降组织、能源消耗和总作业投入。本问采用架次数优先，以减少往返任务；在最少架次下优先节能，再比较累计作业时间。记满足模型~\eqref{eq:q1_master}全部约束的方案集合为$\Omega_1$，依次求解
+\begin{equation}
+\begin{aligned}
+&K^*=\min_{X_1\in\Omega_1}K(X_1),\\
+&E^*=\min_{\substack{X_1\in\Omega_1\\K(X_1)=K^*}}E(X_1),\\
+&T^*=\min_{\substack{X_1\in\Omega_1\\K(X_1)=K^*,\ E(X_1)=E^*}}T(X_1).
+\end{aligned}\label{eq:q1_priority_levels}
+\end{equation}
+式~\eqref{eq:q1_dp}按$(K,E,T)$的优先顺序比较，恰好执行上述优先关系。较小机型分批运输可能更省电，但会增加往返和固定准备时间；因此另计算非支配方案，比较放宽架次数后能够取得的节能幅度及其时间代价。
+
+为保留增加架次后的节能方案，在同一状态保存三指标非支配标签集$\mathcal L_i(\mathbf c)$\cite{ehrgott2005}。记$\operatorname{ND}$为去除受支配标签的操作，则
+\begin{equation}
+\begin{gathered}
+\mathcal L_i(\mathbf0)=\{(0,0,0)\},\\
+\mathcal L_i(\mathbf c)=\operatorname{ND}\!\left(
+\bigcup_{\substack{p\in\mathcal P_i\\\mathbf a_{ip}\le\mathbf c}}
+\{(1,e_{ip},t_{ip})+\boldsymbol\ell:
+\boldsymbol\ell\in\mathcal L_i(\mathbf c-\mathbf a_{ip})\}\right).
+\end{gathered}
+\label{eq:q1_pareto_dp}
+\end{equation}
+若标签$\boldsymbol\ell_1$在各指标上均不大于$\boldsymbol\ell_2$，则对任意后续公共成本$\boldsymbol v$，仍有$\boldsymbol\ell_1+\boldsymbol v\le\boldsymbol\ell_2+\boldsymbol v$。因此在相同剩余需求状态下删除受支配标签，不会失去后续的非支配解。
+
+区域合并采用同样的加法。记$\mathcal G_i$为处理前$i$个服务区后保留的全局非支配标签集，并令$\mathcal G_0=\{(0,0,0)\}$，依次处理15个区域：
+\begin{equation}
+\mathcal G_i=\operatorname{ND}\{\boldsymbol a+\boldsymbol b:
+\boldsymbol a\in\mathcal G_{i-1},\ \boldsymbol b\in\mathcal L_i(\mathbf c_i)\}.
+\label{eq:q1_global_frontier}
+\end{equation}
+全局前沿由$\mathcal G_{15}$给出。按指标优先关系递推确定主方案，标签递推用于呈现其他指标取舍，两者共用同一模式集合和能耗计算。
+
+初始对照组批也从$\mathcal P_i$产生。每一步按可行模式的最大载质量和最大容积计算剩余货物的架次数下界，优先选择使该下界较小的模式；下界相同时，选择装载质量较大的模式，直至全部货箱分配完毕。该规则生成确定性贪心初始方案，用于在相同约束和指标下与动态规划结果比较。
+
+\subsubsection{求解过程与计算量分析}\label{sec:q1_steps}
+组批求解按表~\ref{tab:q1_calculation}逐层缩小选择范围。前两层确定单架次能够承运的箱组，后两层组合架次并比较指标。
+
+\begin{table}[!htb]
+\centering
+\caption{安全载荷、装载模式与组批方案的计算关系}\label{tab:q1_calculation}
+\begin{tabularx}{\modeltablewidth}{@{}>{\centering\arraybackslash}p{75pt}>{\centering\arraybackslash}X>{\centering\arraybackslash}p{126pt}@{}}
+\toprule
+\multicolumn{1}{c}{计算环节} & \multicolumn{1}{c}{本步工作} & \multicolumn{1}{c}{计算结果}\\\midrule
+确定安全载荷 & 按往返能量预算求载荷上限 & 各区各机型安全载荷\\[3pt]
+筛选装载模式 & 枚举箱组，筛除载荷、体积或能量超限者 & 箱组及其能耗、用时\\[3pt]
+求解分区组批 & 按剩余箱数递推，回溯最优组合 & 各区架次、机型与箱组\\[3pt]
+合并分区方案 & 汇总架次、能耗与时间，剔除受支配组合 & 全局非支配方案集合\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+从需求$\mathbf c_i$出发，记第$t$步剩余需求为$\mathbf c^{(t)}$，依次取式~\eqref{eq:q1_dp}保存的模式$p_t$，按
+\begin{equation}
+\mathbf c^{(0)}=\mathbf c_i,\qquad
+\mathbf c^{(t+1)}=\mathbf c^{(t)}-\mathbf a_{ip_t},\qquad
+\mathbf c^{(k_i)}=\mathbf0
+\label{eq:q1_recover}
+\end{equation}
+回溯至零状态；每取一个模式，就从相应箱型中取出规定数量的货箱。这样同时确定机型、架次数及完整货箱编号。改变$\rho$后重新生成$\mathcal P_i(\rho)$，重复上述计算。
+
+计算规模由各区箱型数$d_i$、需求数$N_i$和可行模式数$P_i=|\mathcal P_i|$决定：
+\begin{equation}
+S_i=\prod_{\ell=1}^{d_i}(c_{i\ell}+1),\qquad
+P_i\le3(S_i-1),\qquad
+\text{递推深度}\le N_i.
+\label{eq:q1_work_size}
+\end{equation}
+其中$S_i$为状态数上界，$H_i$为每个状态最多保留的非支配标签数。单次转移比较$d_i$类箱数，主要计算量与存储量汇总于表~\ref{tab:q1_complexity}。
+
+\begin{table}[H]
+\centering
+\caption{组批递推的计算规模}\label{tab:q1_complexity}
+\begin{tabularx}{\modeltablewidth}{@{}p{105pt}>{\centering\arraybackslash}p{115pt}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\multicolumn{1}{c}{计算环节} & \multicolumn{1}{c}{计算量或存储量上界} & \multicolumn{1}{c}{含义}\\\midrule
+单标签递推的成本比较 & $O(S_iP_id_i)$ & 至多访问$S_i$个状态，每状态考察$P_i$个模式，每次比较$d_i$类箱数。\\[3pt]
+状态及回溯记录的存储 & $O\!\left(S_i(d_i+N_i)\right)$ & 每状态保存$d_i$维需求向量及至多$N_i$个模式编号的组批记录。\\[3pt]
+单状态的多标签支配比较 & $O\!\left((P_iH_i)^2\right)$ & 合并后至多有$P_iH_i$个候选标签，对其逐对检查支配关系。\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+表中大$O$记号表示计算或存储规模随状态数、模式数增长的量级。按本题需求计算，15个服务区的状态数上界之和$\sum_iS_i=644$，最大单区状态上界为324；基准余量下，各区共有732个可行模式。多标签合并后继续删除受支配项；所有状态转移均使剩余箱数严格减少，因而在有限步内终止。
+
+\subsubsection{返航余量对运输能力与组批的影响}
+在能量约束生效且$0<q_{gi}^{\max}<Q_g$的区间，有$e_{gi}^{\rm rt}(q_{gi}^{\max})=(1-\rho)E_g^{\rm use}$。对$\rho$隐式求导：
+\begin{equation}
+\frac{{\rm d}q_{gi}^{\max}}{{\rm d}\rho}
+=-\frac{E_g^{\rm use}}{e_{gi}^{\rm rt\,\prime}(q_{gi}^{\max})}<0.
+\label{eq:q1_rho_slope}
+\end{equation}
+额定载荷约束生效时，局部导数为0。由此，安全载荷随余量提高呈现额定上限平台和能量受限下降段。在斜率有正下界$\mu$的边界邻域内，能量计算误差不超过$\varepsilon_E$时，相应边界位移不超过$\varepsilon_E/\mu$，这是由均值定理得到的局部误差传播界。
+
+每个整箱模式的能耗固定，可允许的最大余量为
+\begin{equation}
+\rho_{ip}^{\rm crit}=1-\frac{e_{ip}}{E_{g_{ip}}^{\rm use}},\qquad
+p\in\mathcal P_i(\rho)\ \Longleftrightarrow\ \rho\le\rho_{ip}^{\rm crit}
+\quad\text{（容量已满足）}.
+\label{eq:q1_mode_threshold}
+\end{equation}
+所以模式仅在有限个阈值处退出，整箱组批随余量变化呈分段不变的结构。对$\rho_2\ge\rho_1$，可行集满足$\mathcal P_i(\rho_2)\subseteq\mathcal P_i(\rho_1)$，从而最少架次数$K^*(\rho_2)\ge K^*(\rho_1)$。
+
+设在$\rho_0$求得主方案$X_1^*$，其中所有架次的最低返航SOC为$\rho_c$。在$[\rho_0,\rho_c]$内，该方案仍可行；新可行集又是原集合的子集，因此既无优于原最优值的方案，也无需改变原方案，按上述优先关系得到的最优值保持不变。越过$\rho_c$后按第~\ref{sec:q1_steps}节重新求解组批。
+
+\FloatBarrier
+\subsection{运输能力、组批结果与指标权衡}\label{sec:q1_tradeoff}
+\subsubsection{三种机型的最大安全载荷}
+基准返航余量为20\%。表~\ref{tab:q1_payload}给出45组安全载荷：A型在各区均可达到额定载荷，B型仅在S008受能量限制；C型在S002、S003、S004、S008和S012受限，S008最低为58.905 kg。图~\ref{fig:q1_payload}按额定载荷折减率比较受能量限制的组合，S008的C型折减最明显，为26.37\%。
+
+\begin{table}[!htbp]
+\centering
+\caption{三种机型的最大安全载荷（kg，粗体为能量受限值）}\label{tab:q1_payload}
+\begin{tabularx}{\modeltablewidth}{@{}*{4}{>{\centering\arraybackslash}X}|*{4}{>{\centering\arraybackslash}X}@{}}
+\toprule
+服务区&A型&B型&C型&服务区&A型&B型&C型\\\midrule
+S001 & 25.000 & 30.000 & 80.000 & S009 & 25.000 & 30.000 & 80.000 \\
+S002 & 25.000 & 30.000 & \textbf{68.861} & S010 & 25.000 & 30.000 & 80.000 \\
+S003 & 25.000 & 30.000 & \textbf{68.208} & S011 & 25.000 & 30.000 & 80.000 \\
+S004 & 25.000 & 30.000 & \textbf{63.698} & S012 & 25.000 & 30.000 & \textbf{68.118} \\
+S005 & 25.000 & 30.000 & 80.000 & S013 & 25.000 & 30.000 & 80.000 \\
+S006 & 25.000 & 30.000 & 80.000 & S014 & 25.000 & 30.000 & 80.000 \\
+S007 & 25.000 & 30.000 & 80.000 & S015 & 25.000 & 30.000 & 80.000 \\
+S008 & 25.000 & \textbf{28.802} & \textbf{58.905} &  &  &  &  \\
+\bottomrule\end{tabularx}
+\end{table}
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=\modeltablewidth]{06_q1_review/02_最大安全载荷.pdf}
+\caption{能量受限组合的安全载荷与额定载荷折减率}\label{fig:q1_payload}
+\end{figure}
+
+\subsubsection{各服务区的货箱组批方案}\label{sec:q1_batch_output}\label{sec:q1_batch_result}
+按照第~\ref{sec:q1_steps}节求解，得到表~\ref{tab:q1_sorties}的18架次组批。B、C型各9架次，完成80箱运输，总能耗59.130 kWh，累计作业时间32776.02 s。完整货箱编号及逐架次时间、能耗见附录表~\ref{tab:app_q1_main_boxes}和表~\ref{tab:app_q1_main_perf}。
+
+\begin{table}[!htbp]
+\centering
+\caption{各服务区的货箱组批方案}\label{tab:q1_sorties}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\modeltablewidth}{@{\extracolsep{\fill}}ccccccc@{}}
+\toprule
+架次 & 服务区 & 机型 & \makecell{医疗/饮水/\\食品/卫生（箱）} & 质量/kg & 体积/m$^3$ & \makecell{返航SOC\\/\%} \\
+\midrule
+Q1-001 & S001 & C & 2/5/0/0 & 76 & 0.159 & 63.53 \\
+Q1-002 & S001 & C & 0/3/3/2 & 78 & 0.235 & 62.55 \\
+Q1-003 & S002 & B & 1/1/1/0 & 25 & 0.067 & 32.17 \\
+Q1-004 & S002 & C & 0/3/1/1 & 56 & 0.144 & 28.49 \\
+Q1-005 & S003 & B & 1/1/1/0 & 25 & 0.067 & 30.50 \\
+Q1-006 & S003 & C & 0/3/1/1 & 56 & 0.144 & 27.94 \\
+Q1-007 & S004 & C & 1/3/1/1 & 59 & 0.156 & 23.09 \\
+Q1-008 & S005 & C & 1/3/1/1 & 59 & 0.156 & 47.22 \\
+Q1-009 & S006 & C & 1/3/1/1 & 59 & 0.156 & 67.53 \\
+Q1-010 & S007 & C & 1/2/1/1 & 45 & 0.129 & 57.36 \\
+Q1-011 & S008 & C & 1/2/1/1 & 45 & 0.129 & 27.05 \\
+Q1-012 & S009 & B & 1/1/1/0 & 25 & 0.067 & 47.59 \\
+Q1-013 & S010 & B & 1/1/1/0 & 25 & 0.067 & 54.42 \\
+Q1-014 & S011 & B & 1/1/1/0 & 25 & 0.067 & 73.15 \\
+Q1-015 & S012 & B & 1/1/1/0 & 25 & 0.067 & 31.19 \\
+Q1-016 & S013 & B & 1/1/1/0 & 25 & 0.067 & 54.38 \\
+Q1-017 & S014 & B & 1/1/1/0 & 25 & 0.067 & 46.49 \\
+Q1-018 & S015 & B & 1/1/1/0 & 25 & 0.067 & 42.32 \\
+\bottomrule
+\end{tabular*}
+\endgroup
+\end{table}
+
+S001的154 kg货物分为76 kg和78 kg两批，由C型承担；S002、S003均为B型25 kg与C型56 kg的组合。其他区域按需求规模安排B型或C型。医疗、饮水和食品各一箱的组合重25 kg，体积为0.067 m$^3$，超过A型货舱而适合B型。
+
+对A型能够承接的箱组，基准场景下B型也有足够载荷和容积。两型升降速度及地面作业参数相同，B型巡航更快；在$0\le q\le25$ kg区间，$4.5L_B(q)-4L_A(q)\ge4920>0$，故B型单位距离耗电$4/L_B(q)$小于A型的$4.5/L_A(q)$，其较小空机质量也降低爬升耗电。本问不考虑实体无人机调度，B型可替代A型，且架次数、能耗和累计作业时间均不增加，因此主方案未使用A型。图~\ref{fig:q1_utilization}展示整箱装载及质量余量，图~\ref{fig:q1_routes}给出对应的服务区与机型配置。
+
+图~\ref{fig:q1_utilization}中，每个彩色小块对应一个完整货箱，宽度表示质量，浅色背景条表示该机型在对应服务区的安全载荷。S001的两批装载接近C型上限；多数B型架次运送25 kg组合，留有质量余量，而其0.067 m$^3$体积已接近0.073 m$^3$货舱上限。
+
+S001由两次C型往返完成，S002、S003采用B、C型组合，其余服务区均为一次往返。同一服务区的不同架次共用图~\ref{fig:q1_routes}中的往返航线。
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=\modeltablewidth]{06_q1_review/03_货箱组批配置.pdf}
+\caption{十八架次的整箱装载与安全载荷}\label{fig:q1_utilization}
+
+\par\medskip
+\includegraphics[width=0.90\modeltablewidth]{06_q1_review/01_DEM运输路线_cropped.pdf}
+\caption{单点往返路线与机型配置}\label{fig:q1_routes}
+
+\end{figure}
+
+\FloatBarrier
+\subsubsection{三指标权衡与最终组批选择}
+表~\ref{tab:q1_tradeoff}比较采用方案、初始组批和19架次节能备选。三种方案使用相同的货箱需求、物理参数和20\%返航余量要求，区别在于箱组选择及指标取舍。
+
+\begin{table}[!htbp]
+\centering
+\caption{组批方案的指标、机型构成与返航余量比较}\label{tab:q1_tradeoff}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\modeltablewidth}{@{\extracolsep{\fill}}ccccc@{}}
+\toprule
+方案 & \makecell{架次数\\（A/B/C）} & \makecell{总能耗\\/kWh} & \makecell{累计作业时间\\/s} & \makecell{最低返航\\SOC/\%} \\
+\midrule
+\textbf{采用方案} & \textbf{18（0/9/9）} & \textbf{59.130} & \textbf{32776.02} & \textbf{23.09} \\
+初始组批 & 18（0/9/9） & 59.547 & 32800.02 & 20.95 \\
+19架次节能备选 & 19（0/11/8） & 59.033 & 34439.98 & 23.09 \\
+\bottomrule
+\end{tabular*}
+\endgroup
+\end{table}
+
+初始组批由第~\ref{sec:q1_priority}节的确定性贪心规则生成，采用方案由动态规划按架次数、能耗和累计作业时间依次优化得到。两者均为B、C型各9架次；调整货箱组合后，采用方案减少能耗0.416 kWh和累计作业时间24 s，最低返航SOC由20.95\%提高至23.09\%。固定最少架次后交换能耗与时间的优化顺序，仍得到相同指标。
+
+19架次节能备选来自三指标非支配集合，将S008的一个C型45 kg架次拆为B型25 kg与20 kg两个架次，能耗仅再减少0.097 kWh，累计作业时间增加1663.96 s，分别对应0.165\%与5.08\%。依照第~\ref{sec:q1_priority}节的优先关系，采用18架次方案。图~\ref{fig:q1_pareto}显示19架次方案的局部拆批及三指标变化：该调整节省少量能耗，同时增加一个架次和相应作业时间，两种方案因而均保留在非支配集合中。
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=\modeltablewidth]{06_q1_review/04_方案权衡.pdf}
+\caption{S008组批调整及三指标权衡}\label{fig:q1_pareto}
+\end{figure}
+
+\subsubsection{返航余量变化下的载荷与组批结果}\label{sec:q1_sensitivity}
+按六档余量重复上述求解，得到表~\ref{tab:q1_sens_plan}中的载荷与组批结果，其中载荷取该机型在空载可达服务区中的最小安全载荷。A型在30\%余量下的最小安全载荷降至14.215 kg，35\%时S008空载不可达；B、C型的能量受限范围也随余量提高而扩大。
+
+\begin{table}[!htbp]
+\centering
+\caption{返航余量变化下的安全载荷与组批结果}\label{tab:q1_sens_capacity}\label{tab:q1_sens_plan}
+\begingroup\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{\modeltablewidth}{@{\extracolsep{\fill}}ccccccc@{}}
+\toprule
+\makecell{余量\\/\%}&\makecell{A型载荷\\/kg}&\makecell{B型载荷\\/kg}&\makecell{C型载荷\\/kg}&\makecell{架次数\\(A/B/C)}&\makecell{总能耗\\/kWh}&\makecell{累计时间\\/s}\\\midrule
+10 & 25.000 & 30.000 & 71.439 & 18 (0/9/9) & 59.130 & 32776.02 \\
+15 & 25.000 & 30.000 & 65.903 & 18 (0/9/9) & 59.130 & 32776.02 \\
+20 & 25.000 & 28.802 & 58.905 & 18 (0/9/9) & 59.130 & 32776.02 \\
+25 & 24.564 & 25.481 & 49.706 & 19 (0/10/9) & 61.072 & 34565.66 \\
+30 & 14.215 & 21.002 & 36.815 & 20 (0/9/11) & 67.227 & 36586.18 \\
+35 & 5.073 & 14.446 & 15.686 & 25 (0/15/10) & 75.606 & 45383.56 \\
+\bottomrule\end{tabular*}\endgroup
+\end{table}
+
+最少架次数依次为18、18、18、19、20、25。S004的C型59 kg架次在余量超过23.089\%后失效，S008的C型45 kg架次在超过27.050\%后失效，分别对应25\%和30\%情景的拆批。35\%时更多模式退出，S002、S003、S004与S008进一步增加架次。图~\ref{fig:q1_sensitivity}给出各档返航余量下的安全载荷、机型构成和总能耗；分区明细见附录表~\ref{tab:q1_sensitivity_area}。
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=\modeltablewidth]{06_q1_review/05_返航余量敏感性.pdf}
+\caption{安全载荷边界与重新组批结果}\label{fig:q1_sensitivity}
+\end{figure}
+
+\FloatBarrier
+\subsection{模型与求解结果验证}\label{sec:q1_validation}
+\subsubsection{约束回代与最少架次数证明}
+从原始货箱编号重新汇总每个架次的质量、体积和能耗，检查编号覆盖与服务区归属。表~\ref{tab:q1_validation}给出最紧余量。80箱均交付一次，18架次均满足容量和返航安全条件，最低SOC为23.089\%。
+
+\begin{table}[!htbp]
+\centering
+\caption{问题一最终方案的约束检查}\label{tab:q1_validation}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\modeltablewidth}{@{\extracolsep{\fill}}ccc@{}}
+\toprule
+检验项目 & 计算结果 & 边界或余量 \\
+\midrule
+货箱交付与归属 & 80箱各一次 & 错区0箱 \\
+总质量与总体积 & 758 kg / 2.011 m$^3$ & 与需求一致 \\
+最小载荷余量 & 2 kg & Q1-002 \\
+最小容积余量 & 0.006 m$^3$ & B型架次 \\
+最低返航SOC & 23.089\% & 高于20\%约3.089个百分点 \\
+\bottomrule
+\end{tabular*}
+\endgroup
+\end{table}
+
+设区域$i$的总质量和体积为$W_i$、$V_i^{\rm dem}$，任一方案的架次数均满足
+\begin{equation}
+K\ge\sum_{i\in\mathcal S}\max\left\{
+\left\lceil\frac{W_i}{\max_g q_{gi}^{\max}}\right\rceil,
+\left\lceil\frac{V_i^{\rm dem}}{\max_g V_g}\right\rceil\right\}.
+\label{eq:q1_lowerbound}
+\end{equation}
+式中载荷最大值取自空载可达的机型。基准场景下该下界为18。也可直接核查：15区均需访问，S001的154 kg以及S002、S003各81 kg均超过最大单机载重80 kg，故这三区至少各两架次，其余12区至少各一架次，得到$K\ge12+2+2+2=18$。表~\ref{tab:q1_sorties}的可行构造达到下界，因此$K^*=18$。
+
+架次数下界与动态规划从不同途径得到相同结论；能耗和时间则由完整模式递推计算。把回溯的18架次重新求和，得到59.130423 kWh与32776.015749 s，与状态递推的目标一致。跨区标签合并保留18、19架次两个非支配指标点，按指标优先关系作出的选择也与逐区求解一致。
+
+\subsubsection{边界精度与参数稳定性检验}
+将45组最大安全载荷代回能量约束，额定载荷受限的组合保留正能量余量；能量受限组合在二分精度内落在预算边界。完整边界残差见附录表~\ref{tab:app_q1_safe45}，逐架次独立重算的最大能耗差为$8.88\times10^{-16}$ kWh，时间差为0，见附录表~\ref{tab:app_q1_audit}。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\modeltablewidth]{06_q1_review/06_约束与口径检验.pdf}
+\caption{各架次约束余量及能量标定对照}\label{fig:q1_validation}
+\end{figure}
+
+由式~\eqref{eq:q1_mode_threshold}，基准主方案在余量从20\%增至23.089\%时保持可行且仍满足上述优先关系下的最优性；25\%时S004原模式退出，重新求解恰增加一架次。表~\ref{tab:q1_sens_plan}的六档结果均满足最少架次数不随余量提高而下降的性质，也分别通过逐箱覆盖与能量回代检验。
+
+图~\ref{fig:q1_validation}左侧给出各架次的相对约束余量。载荷、体积余量分别除以该架次安全载荷和机型货舱容积，能量余量除以可用运输能量$(1-\rho)E_g^{\rm use}$。S004架次的能量余量约3.9\%，与最低返航SOC约23.09\%相对应。
+
+图右侧比较两种标准航程的能量标定方式。按全部可用电量标定时，总能耗为59.130 kWh；按标准航程已含原始返航余量的解释计算时，总能耗为47.815 kWh，S008的C型安全载荷为79.321 kg。两种标定方式下均为18架次，但能耗量值和连续载荷上界受能量标定影响。替代解释及交接时间对照见附录表~\ref{tab:q1_basis}。
+
+
+
+问题二沿用上述时间与能耗计算，进一步考虑多点访问及无人机、电池的资源调度。
+\label{sec:q1_end}

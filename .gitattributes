@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.py text eol=lf
+*.tex text eol=lf
+*.cls text eol=lf
+*.md text eol=lf
+*.pdf binary
+# Keep submitted schedules byte-for-byte intact for the original replay checks.
+*.json -text whitespace=cr-at-eol
+*.csv -text whitespace=cr-at-eol

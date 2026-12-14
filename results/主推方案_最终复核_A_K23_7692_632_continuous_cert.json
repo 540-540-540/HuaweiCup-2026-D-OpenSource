@@ -1,0 +1,19 @@
+{
+  "pass": true,
+  "interpretation": "pass certifies continuous coverage under the specified nearest-neighbor DEM model; unresolved is not necessarily an actual outage",
+  "backhaul_certified": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true
+  },
+  "transport_phase_segments": 197,
+  "interval_checks": 538,
+  "distance_only_certificates": 154,
+  "clear_los_certificates": 122,
+  "refinements": 32,
+  "pixel_checks": 267232,
+  "unresolved_count": 0,
+  "unresolved_total_s": 0,
+  "unresolved_examples": []
+}

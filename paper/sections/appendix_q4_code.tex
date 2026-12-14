@@ -1,0 +1,23 @@
+\appendixpart{问题四：核心程序}
+表~\ref{tab:app_q4_code_files}列出本问的程序文件。
+\begin{table}[H]\centering
+\caption{问题四程序文件及内容}\label{tab:app_q4_code_files}
+\begin{tabularx}{\modeltablewidth}{@{}lX@{}}\toprule
+文件 & 内容\\\midrule
+\texttt{q4\_solver.py} & 任务簇构造、资源核算、分区枚举与方案筛选\\
+\bottomrule\end{tabularx}
+\end{table}
+以下代码依次计算半开占用区间的峰值并发、各任务组完整继承中继任务后的资源需求，以及去除组号置换后的全部分区和非支配解。时间相同的结束事件先于开始事件处理，允许资源在释放时刻立即复用。其中，\texttt{\_finish} 按正文定义汇总缺口、冗余和均衡度，函数保留在完整源文件中。前沿的膝点按正文式~\eqref{eq:q4_marginal}的单位缺口改善率计算。
+
+\appendixprogram{程序 B.13：半开区间的峰值并发扫描}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=57,lastline=69]{../code/Q4/code/q4_solver.py}
+
+\appendixprogram{程序 B.14：逐组完整任务继承与最少资源核算}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=223,lastline=256]{../code/Q4/code/q4_solver.py}
+
+\appendixprogram{程序 B.15：非空分区去重与非支配筛选}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=279,lastline=307]{../code/Q4/code/q4_solver.py}
+
+
+\appendixprogram{程序 B.16：代表方案与膝点选择}
+\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,framesep=2mm,framerule=0.4pt,firstline=326,lastline=339]{../code/Q4/code/q4_solver.py}
